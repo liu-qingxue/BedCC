@@ -159,8 +159,8 @@
     <string name="action_ok">确定</string>
     <string name="tagline">躺在床上操控电脑</string>
     <string name="connecting">正在连接…</string>
-    <string name="version_server_newer">电脑端版本较新（v%1$s），建议更新电脑端程序。</string>
-    <string name="version_app_newer">手机 App 版本低于电脑端（v%1$s），建议更新手机 App。</string>
+    <string name="version_server_newer">电脑端版本较新（v%1$s），建议更新手机 App。</string>
+    <string name="version_app_newer">手机 App 版本较新（v%1$s），建议更新电脑端程序。</string>
     <string name="settings_check_updates">启动时检查更新</string>
     <string name="settings_check_updates_hint">启动时向 GitHub 查询一次。关掉则完全不联网检查。</string>
     <string name="update_check_failed_auto">无法检查更新</string>

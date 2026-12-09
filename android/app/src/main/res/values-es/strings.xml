@@ -159,8 +159,8 @@ Se distribuye con la esperanza de que sea útil, pero SIN NINGUNA GARANTÍA. Con
     <string name="action_ok">Aceptar</string>
     <string name="tagline">Controla tu PC desde la cama</string>
     <string name="connecting">Conectando…</string>
-    <string name="version_server_newer">El PC tiene una versión más reciente (v%1$s). Considera actualizar la app de escritorio.</string>
-    <string name="version_app_newer">Esta app es más antigua que el PC (v%1$s). Considera actualizar la app del teléfono.</string>
+    <string name="version_server_newer">El PC tiene una versión más reciente (v%1$s). Considera actualizar la app del teléfono.</string>
+    <string name="version_app_newer">Esta app es más reciente que el PC (v%1$s). Considera actualizar la app de escritorio.</string>
     <string name="settings_check_updates">Buscar actualizaciones al iniciar</string>
     <string name="settings_check_updates_hint">Consulta GitHub una vez al arrancar. Desactívalo para no hacer ninguna llamada de red.</string>
     <string name="update_check_failed_auto">No se pudo buscar actualizaciones</string>
