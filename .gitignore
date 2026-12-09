@@ -32,6 +32,7 @@ android/app/release/
 .vscode/dist/
 build/
 .vscode
+/.directory
 # Patch residue and debug artifacts
 *.oaQFx6k
 *.orig
