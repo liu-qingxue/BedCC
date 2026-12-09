@@ -1,3 +1,12 @@
+
+> ⚠️ **Este documento está desactualizado.** Describe el proyecto original Axon
+> (servidor en Go, soporte de Bluetooth y macOS), que este fork ya no utiliza.
+> Consulta el [README en inglés](../README.md) o el [README en chino](README.zh.md)
+> para la documentación vigente.
+>
+> ⚠️ **本文档已过时。** 它描述的是原项目 Axon（Go 服务端、蓝牙与 macOS 支持），
+> 本 fork 已不再使用这些。请查阅[英文版](../README.md)或[中文版](README.zh.md)。
+
 <div align="center">
 
 
