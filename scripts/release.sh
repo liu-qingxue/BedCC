@@ -27,20 +27,16 @@ DRY_RUN=0
 TAG=""
 BUMP=""
 
-for arg in "$@"; do
-    case "$arg" in
-        --dry-run) DRY_RUN=1 ;;
-        --bump=*)  BUMP="${arg#--bump=}" ;;
-        v*)        TAG="$arg" ;;
-        *)         echo "未知参数: $arg" >&2; exit 2 ;;
+# 单循环解析：--bump 既能跟 = 也能分开写，用 shift 逐个吃
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --dry-run) DRY_RUN=1; shift ;;
+        --bump)    [ $# -ge 2 ] || { echo "--bump 需要一个版本号，如 --bump 0.2.1" >&2; exit 2; }
+                   BUMP="$2"; shift 2 ;;
+        --bump=*)  BUMP="${1#--bump=}"; shift ;;
+        v*)        TAG="$1"; shift ;;
+        *)         echo "未知参数: $1" >&2; exit 2 ;;
     esac
-done
-
-# 支持 --bump 0.2.1 这种分开写的形式
-prev=""
-for arg in "$@"; do
-    if [ "$prev" = "--bump" ]; then BUMP="$arg"; fi
-    prev="$arg"
 done
 
 say()  { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
@@ -52,9 +48,8 @@ die()  { printf '\033[1;31m[错误] %s\033[0m\n' "$*" >&2; exit 1; }
 if [ -n "$BUMP" ]; then
     [[ "$BUMP" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "版本号格式应为 X.Y.Z，收到：$BUMP"
 
-    # 未提交的改动会混进发布，先拒绝
-    [ -z "$(git -C "$ROOT" status --porcelain)" ] \
-        || die "工作区有未提交改动，先提交再升版号"
+    # 升版号本身不检查工作区：它只改两个文件，和仓库里其他改动互不干扰。
+    # 真正需要干净工作区的是发布 —— 那里会把当前代码打成 tag。
 
     say "升级版本号 → $BUMP"
 
@@ -143,18 +138,47 @@ if [ "$DRY_RUN" -eq 1 ]; then
 fi
 
 # ---- 打 tag 并发布 ----
+# ---- 发布说明 ----
+# 预填上一个 tag 以来的提交，交给编辑器改。
+# 非交互环境（CI、管道）直接跳过，用预填内容。
+TITLE="BedCC $VERSION"
+NOTES_FILE=$(mktemp)
+trap 'rm -f "$NOTES_FILE"' EXIT
+
+PREV_TAG=$(git -C "$ROOT" describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)
+if [ -n "$PREV_TAG" ]; then
+    git -C "$ROOT" log --pretty=format:'- %s' "$PREV_TAG"..HEAD > "$NOTES_FILE"
+    RANGE_DESC="$PREV_TAG..HEAD"
+else
+    git -C "$ROOT" log --pretty=format:'- %s' > "$NOTES_FILE"
+    RANGE_DESC="全部提交"
+fi
+
+if [ -t 0 ] && [ -t 1 ]; then
+    say "发布说明（预填来自 $RANGE_DESC）"
+    echo "  将打开 \${EDITOR:-vi}，保存退出后继续；清空文件则不附带说明。"
+    read -r -p "  按回车编辑，或直接输入 s 跳过编辑: " choice
+    if [ "${choice:-}" != "s" ]; then
+        "${EDITOR:-vi}" "$NOTES_FILE"
+    fi
+fi
+
+NOTES=$(cat "$NOTES_FILE")
+[ -n "$NOTES" ] || NOTES="BedCC $VERSION"
+
 say "创建 tag $TAG"
 git -C "$ROOT" tag -a "$TAG" -m "BedCC $VERSION"
 git -C "$ROOT" push origin "$TAG"
 
 say "创建 GitHub release 并上传产物"
-# gh 在仓库目录下会自动识别 remote，不需要 --repo
+# gh 在仓库目录下会自动识别 remote，不需要 --repo；
+# 同一个 tag 已有 release 时它会返回 422 并拒绝，不会重复发布
 ASSETS=("$DIST/bedcc-linux-x86_64" "$DIST/bedcc-android.apk")
 [ -f "$DIST/bedcc-windows-x86_64.exe" ] && ASSETS+=("$DIST/bedcc-windows-x86_64.exe")
 
 gh release create "$TAG" \
-    --title "BedCC $VERSION" \
-    --notes "BedCC $VERSION" \
+    --title "$TITLE" \
+    --notes "$NOTES" \
     "${ASSETS[@]}"
 
 say "完成：$TAG 已发布"
