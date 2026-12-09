@@ -1,6 +1,6 @@
 # BedCC
 
-**把手机变成电脑的无线键鼠 —— 躺在床上，窝在沙发上，隔着房间都行。**
+**把手机变成电脑的无线键鼠 —— 躺在床上，窝在沙发上。**
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Rust](https://img.shields.io/badge/Rust-1.75+-000000?logo=rust)](https://www.rust-lang.org/)
