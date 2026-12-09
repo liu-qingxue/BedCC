@@ -151,12 +151,29 @@ KEY_ALIAS="${BEDCC_KEY_ALIAS:-bedcc}"
 APKSIGNER=$(ls -1 "${ANDROID_HOME:-$HOME/Android/Sdk}"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
 [ -n "$APKSIGNER" ] || die "找不到 apksigner，检查 Android SDK 的 build-tools"
 
-say "签名 APK（会提示输入密钥密码）"
-"$APKSIGNER" sign \
-    --ks "$KEYSTORE" \
-    --ks-key-alias "$KEY_ALIAS" \
-    --out "$DIST/bedcc-android.apk" \
-    "$ROOT/android/app/build/outputs/apk/release/app-release-unsigned.apk"
+say "签名 APK（会提示输入密钥密码，输错可重试）"
+UNSIGNED_APK="$ROOT/android/app/build/outputs/apk/release/app-release-unsigned.apk"
+[ -f "$UNSIGNED_APK" ] || die "找不到未签名 APK：$UNSIGNED_APK"
+
+signed=0
+for attempt in 1 2 3; do
+    # 清掉上一次失败可能留下的半成品
+    rm -f "$DIST/bedcc-android.apk"
+
+    if "$APKSIGNER" sign \
+            --ks "$KEYSTORE" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --out "$DIST/bedcc-android.apk" \
+            "$UNSIGNED_APK" 2>&1; then
+        signed=1
+        break
+    fi
+
+    if [ "$attempt" -lt 3 ]; then
+        echo "  签名失败，再试一次（$attempt/3）"
+    fi
+done
+[ "$signed" -eq 1 ] || die "签名连续失败 3 次，已放弃。\n密钥：$KEYSTORE\n别名：$KEY_ALIAS"
 
 # 确认签名真的上去了，免得发一个装不上的包出去
 "$APKSIGNER" verify --print-certs "$DIST/bedcc-android.apk" | head -2
