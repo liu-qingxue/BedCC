@@ -8,9 +8,14 @@
 # 更新功能就只会报「release 里没有对应产物」。手工改名容易漏，交给脚本。
 #
 # 用法:
-#   ./scripts/release.sh              # 用 Cargo.toml 里的版本号
-#   ./scripts/release.sh v0.2.1       # 显式指定
-#   ./scripts/release.sh --dry-run    # 只编译打包，不推送
+#   ./scripts/release.sh --bump 0.2.1   # 升版号（写回两个文件）+ 发布
+#   ./scripts/release.sh --bump=0.2.1   # 同上，另一种写法
+#   ./scripts/release.sh                # 用现有的版本号发布
+#   ./scripts/release.sh v0.2.1         # 显式指定 tag
+#   ./scripts/release.sh --dry-run      # 只编译打包，不推送
+#
+# 撤回发布:
+#   gh release delete v0.2.1 --cleanup-tag
 #
 # 前置：gh 已登录（gh auth status），mingw-w64-gcc 已安装（交叉编译 Windows）
 
@@ -20,18 +25,57 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIST="$ROOT/dist"
 DRY_RUN=0
 TAG=""
+BUMP=""
 
 for arg in "$@"; do
     case "$arg" in
         --dry-run) DRY_RUN=1 ;;
+        --bump=*)  BUMP="${arg#--bump=}" ;;
         v*)        TAG="$arg" ;;
         *)         echo "未知参数: $arg" >&2; exit 2 ;;
     esac
 done
 
+# 支持 --bump 0.2.1 这种分开写的形式
+prev=""
+for arg in "$@"; do
+    if [ "$prev" = "--bump" ]; then BUMP="$arg"; fi
+    prev="$arg"
+done
+
 say()  { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m[警告] %s\033[0m\n' "$*"; }
 die()  { printf '\033[1;31m[错误] %s\033[0m\n' "$*" >&2; exit 1; }
+
+# ---- --bump：只改两个源文件，改完就退出 ----
+# 脚本不碰 git 提交：发布是对外的动作，提交应该由人确认后再做。
+if [ -n "$BUMP" ]; then
+    [[ "$BUMP" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "版本号格式应为 X.Y.Z，收到：$BUMP"
+
+    # 未提交的改动会混进发布，先拒绝
+    [ -z "$(git -C "$ROOT" status --porcelain)" ] \
+        || die "工作区有未提交改动，先提交再升版号"
+
+    say "升级版本号 → $BUMP"
+
+    # Cargo.toml：只改第一个 version = "..."（即 [package] 里的那个）
+    sed -i "0,/^version = \".*\"$/s//version = \"$BUMP\"/" "$ROOT/server-rust/Cargo.toml"
+
+    # build.gradle.kts：versionName 跟着改，versionCode 自增
+    OLD_CODE=$(grep -m1 'versionCode' "$ROOT/android/app/build.gradle.kts" | sed 's/[^0-9]//g')
+    NEW_CODE=$((OLD_CODE + 1))
+    sed -i -e "s/versionName = \"[^\"]*\"/versionName = \"$BUMP\"/" \
+           -e "s/versionCode = $OLD_CODE/versionCode = $NEW_CODE/" \
+           "$ROOT/android/app/build.gradle.kts"
+
+    printf '  Cargo.toml        → %s\n' "$BUMP"
+    printf '  versionName       → %s\n' "$BUMP"
+    printf '  versionCode       %s → %s\n' "$OLD_CODE" "$NEW_CODE"
+    echo
+    echo "  已修改以下文件，请手动提交后重新运行本脚本（不带 --bump）："
+    git -C "$ROOT" status --porcelain | sed 's/^/    /'
+    exit 0
+fi
 
 # ---- 版本号：默认取 Cargo.toml，并与 Android 对齐 ----
 CARGO_VER="$(grep -m1 '^version' "$ROOT/server-rust/Cargo.toml" | sed 's/.*"\(.*\)".*/\1/')"
