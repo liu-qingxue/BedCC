@@ -166,9 +166,9 @@ if [ "$DRY_RUN" -eq 1 ]; then
 fi
 
 # ---- 打 tag 并发布 ----
-# ---- 发布说明 ----
-# 预填上一个 tag 以来的提交，交给编辑器改。
-# 非交互环境（CI、管道）直接跳过，用预填内容。
+# ---- 标题与发布说明 ----
+# 标题默认「BedCC X.Y.Z」，可改；说明预填上一个 tag 以来的提交。
+# 非交互环境（CI、管道）跳过询问，用默认值。
 TITLE="BedCC $VERSION"
 NOTES_FILE=$(mktemp)
 trap 'rm -f "$NOTES_FILE"' EXIT
@@ -190,6 +190,10 @@ else
 fi
 
 if [ -t 0 ] && [ -t 1 ]; then
+    say "发布标题"
+    read -r -p "  标题 [$TITLE]: " input_title
+    [ -n "${input_title:-}" ] && TITLE="$input_title"
+
     say "发布说明（预填来自 $RANGE_DESC）"
     echo "  当前内容："
     sed 's/^/    /' "$NOTES_FILE"
