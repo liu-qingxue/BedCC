@@ -202,6 +202,9 @@ fun StartScreen(
     }
 
     LaunchedEffect(Unit) {
+        // 先清掉没人认领的旧 APK，避免历史下载白白占着空间
+        updater.cleanupOrphanedApk()
+
         // Settle any install started in a previous run: if the new
         // version is installed the APK is deleted silently; if not,
         // offer a retry with the kept file.
@@ -284,6 +287,21 @@ fun StartScreen(
         ) return
         updateState = UpdateUiState.Checking
         updateScope.launch {
+            // 先看有没有上次没装完的包。用户可能下载完、去授权、又取消了，
+            // 那个 APK 还在磁盘上 —— 此时再让他重下 61MB 毫无道理。
+            when (val pending = updater.resolvePendingInstall()) {
+                is PendingInstallResult.StillPending -> {
+                    updateState = UpdateUiState.InstallIncomplete(
+                        file = pending.pending.file,
+                        versionName = pending.pending.versionName,
+                        downloadUrl = pending.pending.downloadUrl,
+                        assetSize = pending.pending.assetSize
+                    )
+                    return@launch
+                }
+                PendingInstallResult.Installed, PendingInstallResult.None -> Unit
+            }
+
             updateState = when (val result = updater.checkForUpdate(force = true)) {
                 is UpdateCheckResult.UpdateAvailable ->
                     UpdateUiState.Available(result.versionName, result.downloadUrl, result.assetSize)

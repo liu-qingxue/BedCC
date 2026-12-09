@@ -187,6 +187,18 @@ class AppUpdater(context: Context) {
     }
 
     /**
+     * 清理孤儿 APK：没有待安装记录却还留着文件。
+     *
+     * 正常流程下安装成功会自己删掉，但记录被清、或中途异常退出时
+     * 可能留下一个没人认领的 61MB 文件。启动时調一次，把这种收干净。
+     */
+    fun cleanupOrphanedApk() {
+        if (pendingInstall() == null) {
+            deleteDownloadedApk()
+        }
+    }
+
+    /**
      * True when [file] looks like a complete APK: it exists, is
      * non-empty, matches [expectedSize] when one is known, and starts
      * with the ZIP "PK" magic every APK carries. A cheap pre-flight
