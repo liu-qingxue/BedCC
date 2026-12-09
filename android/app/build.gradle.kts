@@ -9,7 +9,7 @@ android {
     compileSdk = 36
     defaultConfig {
         applicationId = "com.arium.axon"
-        minSdk = 24
+        minSdk = 33 // Ed25519 由系统从 API 33 起提供，无需引入 BouncyCastle
         targetSdk = 36
         versionCode = 11
         versionName = "1.7.8"
@@ -114,6 +114,9 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:1.3.3")
     implementation("androidx.camera:camera-view:1.3.3")
     implementation("com.github.mwiede:jsch:0.2.17")
+    // 系统自带的 BC provider 是裁剪版，不含 Ed25519；
+    // 这里显式依赖完整版（jsch 已在用，只是版本被 force 约束）
+    implementation("org.bouncycastle:bcprov-jdk18on:1.84")
 }
 
 configurations.all {

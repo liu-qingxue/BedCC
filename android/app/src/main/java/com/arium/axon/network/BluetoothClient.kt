@@ -17,6 +17,8 @@ class BluetoothClient(private val listener: ConnectionListener) : InputClient {
         fun onDisconnected()
         fun onError(message: String)
     }
+    override fun getUdpPort(): Int = 0
+
     override fun getServerIp(): String = connectedDeviceAddress
     @SuppressLint("MissingPermission")
     fun connect(deviceAddress: String) {

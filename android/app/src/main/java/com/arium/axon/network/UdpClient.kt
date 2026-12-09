@@ -9,7 +9,7 @@ import java.net.DatagramSocket
 import java.net.InetAddress
 class UdpClient(
     private val serverIp: String,
-    private val port: Int = 6970
+    private val port: Int,
 ) {
     private val scope = CoroutineScope(Dispatchers.IO)
     private val channel = Channel<ByteArray>(Channel.CONFLATED)
