@@ -7,7 +7,7 @@
 use tokio::net::UdpSocket;
 
 use crate::protocol::{parse_udp, UdpPacket};
-use crate::session::SharedInjector;
+use crate::session::{lock_injector, SharedInjector};
 use crate::tui::UiHandle;
 use crate::tui_log::{Fold, Level};
 
@@ -24,7 +24,7 @@ pub async fn serve(socket: UdpSocket, injector: SharedInjector, ui: UiHandle) {
             }
         };
 
-        let mut inj = injector.lock().await;
+        let mut inj = lock_injector(&injector);
         match parse_udp(&buf[..len]) {
             Some(UdpPacket::Move { dx, dy }) => inj.move_rel(dx, dy),
             Some(UdpPacket::Scroll { dy }) => inj.scroll(dy),

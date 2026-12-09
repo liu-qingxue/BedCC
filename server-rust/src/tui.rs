@@ -17,6 +17,7 @@ use std::sync::{Arc, Mutex as StdMutex};
 
 use crate::net::Candidate;
 use crate::pairing::Auth;
+use crate::session::SharedInjector;
 use crate::tui_log::{Fold, Level, Log};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -105,6 +106,9 @@ pub struct App {
     pub auth: Arc<StdMutex<Auth>>,
     /// 服务端公钥，写进二维码供手机核对身份
     pub hostkey: String,
+    /// 真正干活的注入器，切模式时原地替换
+    pub injector: SharedInjector,
+    pub ui: UiHandle,
     /// 退出时把最终模式带回主流程，便于未来切换真实注入
     pub result: Mode,
 }
@@ -118,6 +122,8 @@ impl App {
         candidates: Vec<Candidate>,
         auth: Arc<StdMutex<Auth>>,
         hostkey: String,
+        injector: SharedInjector,
+        ui: UiHandle,
     ) -> Self {
         App {
             mode,
@@ -135,6 +141,8 @@ impl App {
             page: Page::Events,
             auth,
             hostkey,
+            injector,
+            ui,
             result: mode,
         }
     }
@@ -199,12 +207,16 @@ impl App {
             KeyCode::Char('g') | KeyCode::Char('G') => {
                 self.mode = self.mode.toggle();
                 self.result = self.mode;
-                let note = if self.mode == Mode::Inject {
-                    "切换模式 → 注入（尚未实现，仍按 DryRun 处理）"
-                } else {
-                    "切换模式 → DryRun"
-                };
-                self.log.push(Fold::None, Level::Info, note.to_string());
+                // 原地替换注入器：设备建不起来时 create 会退回 DryRun 并记一条错误
+                {
+                    let mut guard = crate::session::lock_injector(&self.injector);
+                    *guard = crate::inject::create(self.mode, self.ui.clone());
+                }
+                self.log.push(
+                    Fold::None,
+                    Level::Info,
+                    format!("切换模式 → {}", self.mode.label()),
+                );
             }
             KeyCode::Char('n') | KeyCode::Char('N') => {
                 if self.candidates.len() <= 1 {

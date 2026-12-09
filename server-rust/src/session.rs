@@ -6,13 +6,18 @@
 //! 不能把别人按着的键一起松掉。
 
 use std::collections::HashSet;
-use std::sync::Arc;
-
-use tokio::sync::Mutex;
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use crate::inject::Injector;
 
+/// 注入是同步的短操作，用标准库 Mutex 即可：
+/// 这样 TUI 的按键处理（同步上下文）也能直接拿锁切模式。
 pub type SharedInjector = Arc<Mutex<Box<dyn Injector>>>;
+
+/// 锁中毒时取回内部值继续用 —— 注入器本身不会处于半改状态
+pub fn lock_injector(injector: &SharedInjector) -> MutexGuard<'_, Box<dyn Injector>> {
+    injector.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 pub struct Session {
     injector: SharedInjector,
@@ -35,7 +40,7 @@ impl Session {
         } else {
             self.held_keys.remove(&code);
         }
-        self.injector.lock().await.key(code, down);
+        lock_injector(&self.injector).key(code, down);
     }
 
     pub async fn button(&mut self, code: u16, down: bool) {
@@ -44,21 +49,21 @@ impl Session {
         } else {
             self.held_buttons.remove(&code);
         }
-        self.injector.lock().await.button(code, down);
+        lock_injector(&self.injector).button(code, down);
     }
 
     pub async fn move_rel(&mut self, dx: f32, dy: f32) {
-        self.injector.lock().await.move_rel(dx, dy);
+        lock_injector(&self.injector).move_rel(dx, dy);
     }
 
     pub async fn scroll(&mut self, dy: f32) {
-        self.injector.lock().await.scroll(dy);
+        lock_injector(&self.injector).scroll(dy);
     }
 
     /// 连接结束时调用。顺序上先松按钮再松键：
     /// 拖拽途中断开时，先松左键可以避免把拖动状态带到下一个操作。
     pub async fn release_all(&mut self) {
-        let mut inj = self.injector.lock().await;
+        let mut inj = lock_injector(&self.injector);
         for code in self.held_buttons.drain() {
             inj.button(code, false);
         }
