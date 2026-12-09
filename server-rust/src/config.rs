@@ -6,6 +6,8 @@
 
 use std::path::PathBuf;
 
+use crate::paths;
+
 /// 按名称前缀匹配，所以写 "br-" 就能一次排掉所有网桥。
 const DEFAULT_IGNORE: &[&str] = &[
     "lo",
@@ -37,9 +39,7 @@ pub struct Config {
 }
 
 pub fn load() -> Config {
-    let Some(path) = config_path() else {
-        return builtin();
-    };
+    let path = paths::config_path();
     if !path.exists() {
         return builtin();
     }
@@ -66,12 +66,8 @@ pub fn load() -> Config {
     }
 }
 
-pub fn config_path() -> Option<PathBuf> {
-    let base = match std::env::var_os("XDG_CONFIG_HOME") {
-        Some(v) if !v.is_empty() => PathBuf::from(v),
-        _ => PathBuf::from(std::env::var_os("HOME")?).join(".config"),
-    };
-    Some(base.join("axon").join("config.toml"))
+pub fn config_path() -> PathBuf {
+    paths::config_path()
 }
 
 fn builtin() -> Config {

@@ -9,6 +9,7 @@ mod identity;
 mod inject;
 mod keymap;
 mod net;
+mod paths;
 mod pairing;
 mod protocol;
 mod session;
@@ -42,9 +43,7 @@ async fn main() {
     if candidates.is_empty() {
         eprintln!("没有找到可用的局域网地址。");
         eprintln!("忽略规则来自：{}", cfg.describe());
-        if let Some(p) = config::config_path() {
-            eprintln!("可在 {} 中调整 ignore 列表。", p.display());
-        }
+        eprintln!("可在 {} 中调整 ignore 列表。", config::config_path().display());
         std::process::exit(1);
     }
     let chosen = candidates[0].clone();

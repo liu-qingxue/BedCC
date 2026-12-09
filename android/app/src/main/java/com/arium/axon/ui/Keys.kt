@@ -223,9 +223,13 @@ internal fun RowScope.KeyButton(
     val shape = RoundedCornerShape(7.dp)
 
     val targetBg = when {
-        pressed -> Color.White.copy(alpha = 0.16f)
+        pressed -> Color.White.copy(alpha = 0.20f)
         active -> UiAccent.copy(alpha = 0.78f)
-        else -> Color.Transparent
+        // 平时也要有底色，否则一片整屏黑按键难以定位
+        spec.kind == KeyKind.Accent -> UiAccent.copy(alpha = 0.16f)
+        spec.kind == KeyKind.Action -> Color.White.copy(alpha = 0.06f)
+        spec.kind == KeyKind.Modifier -> Color.White.copy(alpha = 0.045f)
+        else -> Color.White.copy(alpha = 0.025f)
     }
     // 过渡时长稍长，避免高亮一闪而过
     val bg by animateColorAsState(
@@ -233,7 +237,17 @@ internal fun RowScope.KeyButton(
         animationSpec = tween(durationMillis = 110),
         label = "key-bg",
     )
-    val borderColor = if (active) UiAccent else Color.White.copy(alpha = 0.06f)
+
+    // 边框按功能分层：Enter 最亮，功能键（删除 / Esc / F 行）次之，
+    // 普通字母只需要提示轮廓，不能抢过内容
+    val borderColor = when {
+        active -> UiAccent
+        spec.kind == KeyKind.Accent -> UiAccent.copy(alpha = 0.55f)
+        spec.kind == KeyKind.Action -> Color.White.copy(alpha = 0.30f)
+        spec.kind == KeyKind.Modifier -> Color.White.copy(alpha = 0.22f)
+        else -> Color.White.copy(alpha = 0.15f)
+    }
+    val borderWidth = if (active) 1.5.dp else 1.dp
 
     Box(
         modifier = Modifier
@@ -242,7 +256,7 @@ internal fun RowScope.KeyButton(
             .padding(2.dp)
             // 不用 clip：子内容要能溢出到键上方画预览气泡
             .background(color = bg, shape = shape)
-            .border(if (active) 1.5.dp else 1.dp, borderColor, shape)
+            .border(borderWidth, borderColor, shape)
             .pointerInput(spec) {
                 // 上滑阈值换算成像素，抬手前全程实时判定（退回就取消预览）
                 val swipeThreshold = 24.dp.toPx()

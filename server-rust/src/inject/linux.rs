@@ -1,70 +1,15 @@
-//! 事件注入抽象。
+//! Linux 注入：通过 /dev/uinput 建一个虚拟设备。
 //!
-//! 两个实现：
-//! - DryRun 把动作送进界面，不碰内核（--dry-run，也用于排查问题）
-//! - Uinput  通过 /dev/uinput 建一个虚拟设备，真实按键与移动
-//!
-//! 上层只认 Injector，切换模式不需要改协议层半分代码。
+//! 它在**内核设备层**伪装成真实硬件，因此程序无法区分这些事件与物理键盘
+//! 发出来的 —— 这也是为什么游戏和反作弊对 uinput 基本不设防。
 
 use evdev::uinput::VirtualDevice;
 use evdev::{AttributeSet, EventType, InputEvent, KeyCode, RelativeAxisCode};
 
-use crate::keymap::{all_keycodes, button_name, name_of};
-use crate::tui::{Mode, UiHandle};
+use super::Injector;
+use crate::keymap::{all_keycodes, BTN_LEFT, BTN_MIDDLE, BTN_RIGHT};
+use crate::tui::UiHandle;
 use crate::tui_log::{Fold, Level};
-
-pub trait Injector: Send {
-    fn key(&mut self, code: u16, down: bool);
-    fn button(&mut self, code: u16, down: bool);
-    fn move_rel(&mut self, dx: f32, dy: f32);
-    fn scroll(&mut self, dy: f32);
-}
-
-/// 只记录，不产生任何系统副作用。
-pub struct DryRun {
-    ui: UiHandle,
-}
-
-impl DryRun {
-    pub fn new(ui: UiHandle) -> Self {
-        DryRun { ui }
-    }
-}
-
-impl Injector for DryRun {
-    fn key(&mut self, code: u16, down: bool) {
-        let name = name_of(code).unwrap_or("?");
-        let verb = if down { "down" } else { "up" };
-        self.ui.log(
-            Fold::Key(code, down),
-            Level::Key,
-            format!("[KEY] {name}({code}) {verb}"),
-        );
-    }
-
-    fn button(&mut self, code: u16, down: bool) {
-        let name = button_name(code).unwrap_or("?");
-        let verb = if down { "down" } else { "up" };
-        self.ui.log(
-            Fold::Button(code, down),
-            Level::Button,
-            format!("[BTN] {name}({code:#x}) {verb}"),
-        );
-    }
-
-    // 移动与滚动连续发生，交给日志层折叠成 ×N
-    fn move_rel(&mut self, dx: f32, dy: f32) {
-        self.ui
-            .log(Fold::Move, Level::Dim, format!("[MOVE] dx={dx:+.2} dy={dy:+.2}"));
-        self.ui.mouse(dx, dy);
-    }
-
-    fn scroll(&mut self, dy: f32) {
-        self.ui
-            .log(Fold::Scroll, Level::Dim, format!("[SCROLL] dy={dy:+.2}"));
-        self.ui.scroll(dy);
-    }
-}
 
 /// 真实注入：建一个同时具备键盘与相对鼠标能力的虚拟设备。
 pub struct Uinput {
@@ -83,11 +28,7 @@ impl Uinput {
         for code in all_keycodes() {
             keys.insert(KeyCode::new(code));
         }
-        for btn in [
-            crate::keymap::BTN_LEFT,
-            crate::keymap::BTN_RIGHT,
-            crate::keymap::BTN_MIDDLE,
-        ] {
+        for btn in [BTN_LEFT, BTN_RIGHT, BTN_MIDDLE] {
             keys.insert(KeyCode::new(btn));
         }
 
@@ -119,11 +60,8 @@ impl Uinput {
     fn emit(&mut self, events: &[InputEvent]) {
         if let Err(e) = self.device.emit(events) {
             // 界面里提示一次即可，不必中断整条连接
-            self.ui.log(
-                Fold::None,
-                Level::Error,
-                format!("[注入] 写入失败：{e}"),
-            );
+            self.ui
+                .log(Fold::None, Level::Error, format!("[注入] 写入失败：{e}"));
         }
     }
 }
@@ -180,33 +118,5 @@ impl Injector for Uinput {
             RelativeAxisCode::REL_WHEEL.0,
             steps as i32,
         )]);
-    }
-}
-
-/// 按模式创建注入器。
-///
-/// 请求真实注入但设备建不起来时，退回 DryRun 并明确告知 ——
-/// 直接崩溃会让用户以为手机坏了，而实际上只是本机缺权限。
-pub fn create(mode: Mode, ui: UiHandle) -> Box<dyn Injector> {
-    match mode {
-        Mode::DryRun => Box::new(DryRun::new(ui)),
-        Mode::Inject => match Uinput::new(ui.clone()) {
-            Ok(dev) => {
-                ui.log(
-                    Fold::None,
-                    Level::Info,
-                    "[注入] 虚拟设备已就绪，事件将真实送到系统".to_string(),
-                );
-                Box::new(dev)
-            }
-            Err(e) => {
-                ui.log(
-                    Fold::None,
-                    Level::Error,
-                    format!("[注入] {e}，已退回 DryRun"),
-                );
-                Box::new(DryRun::new(ui))
-            }
-        },
     }
 }

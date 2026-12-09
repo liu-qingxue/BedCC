@@ -12,6 +12,8 @@ use std::path::PathBuf;
 use ed25519_dalek::{Signature, VerifyingKey};
 use rand_core::{OsRng, RngCore};
 
+use crate::paths;
+
 pub struct Auth {
     code: String,
     peers: Vec<VerifyingKey>,
@@ -105,18 +107,8 @@ pub fn hex_decode(s: &str) -> Option<Vec<u8>> {
         .collect()
 }
 
-fn config_dir() -> Option<PathBuf> {
-    let base = match std::env::var_os("XDG_CONFIG_HOME") {
-        Some(v) if !v.is_empty() => PathBuf::from(v),
-        _ => PathBuf::from(std::env::var_os("HOME")?).join(".config"),
-    };
-    Some(base.join("axon"))
-}
-
 fn peers_path() -> PathBuf {
-    config_dir()
-        .unwrap_or_else(|| PathBuf::from("."))
-        .join("peers")
+    paths::peers_path()
 }
 
 fn read_peers(path: &PathBuf) -> Vec<VerifyingKey> {
@@ -142,12 +134,9 @@ fn write_peers(path: &PathBuf, peers: &[VerifyingKey]) -> std::io::Result<()> {
     }
     let mut file = std::fs::File::create(path)?;
     file.write_all(text.as_bytes())?;
+    drop(file);
     // 只有本用户可读：公钥本身不敏感，但列表会暴露哪些设备配对过
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600)).ok();
-    }
+    paths::restrict_to_owner(path);
     Ok(())
 }
 
