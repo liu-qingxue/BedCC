@@ -91,4 +91,12 @@ class BluetoothClient(private val listener: ConnectionListener) : InputClient {
     override fun sendKeyCombo(modifier: String, key: String) {
         send("{\"type\":\"keycombo\",\"modifier\":\"$modifier\",\"key\":\"$key\"}")
     }
+
+    override fun sendKeyEvent(key: String, down: Boolean) {
+        send("{\"type\":\"key\",\"key\":\"$key\",\"down\":$down}")
+    }
+
+    override fun sendButton(button: String, down: Boolean) {
+        send("{\"type\":\"button\",\"button\":\"$button\",\"down\":$down}")
+    }
 }

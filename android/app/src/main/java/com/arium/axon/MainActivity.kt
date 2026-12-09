@@ -1,5 +1,6 @@
 package com.arium.axon
 import android.content.Context
+import android.content.pm.ActivityInfo
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -20,7 +21,7 @@ import com.arium.axon.network.InputClient
 import com.arium.axon.network.WebSocketClient
 import com.arium.axon.theme.AxonTheme
 import com.arium.axon.ui.ConnectScreen
-import com.arium.axon.ui.MainScreen
+import com.arium.axon.ui.ProtoControlScreen
 import com.arium.axon.ui.QrScannerScreen
 import com.arium.axon.ui.StartScreen
 enum class AppScreen {
@@ -76,6 +77,13 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
         bluetoothClient = BluetoothClient(this)
         enableEdgeToEdge()
         setContent {
+            // 方向按页面切：连接相关页面竖屏，控制页横屏（允许左右两个横屏方向）
+            LaunchedEffect(currentScreen) {
+                requestedOrientation = when (currentScreen) {
+                    AppScreen.Control -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    else -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                }
+            }
             val prefs = remember { getSharedPreferences("axon_prefs", MODE_PRIVATE) }
             // One updater for the whole launch: its cached check result is
             // what keeps the automatic check to once per launch even if the
@@ -152,7 +160,7 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
                             }
                             AppScreen.Control -> {
                                 activeClient?.let { client ->
-                                    MainScreen(
+                                    ProtoControlScreen(
                                         client = client,
                                         onDisconnect = {
                                             client.disconnect()

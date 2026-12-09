@@ -67,11 +67,11 @@ private class ScrollThrottle {
 fun ProtoMousePage(
     sensitivity: Float,
     dragLocked: Boolean,
+    modifierActive: Boolean,
     onMove: (Double, Double) -> Unit,
     onScroll: (Double) -> Unit,
     onClick: (String) -> Unit,
-    onMouseDown: (String) -> Unit,
-    onMouseUp: (String) -> Unit,
+    onButton: (String, Boolean) -> Unit,
     onPinch: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -94,7 +94,7 @@ fun ProtoMousePage(
                 .clip(RoundedCornerShape(18.dp))
                 .background(ProtoPlate)
                 .border(1.dp, ProtoBorder, RoundedCornerShape(18.dp))
-                .pointerInput(dragLocked, effSensitivity) {
+                .pointerInput(dragLocked, modifierActive, effSensitivity) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val downTime = System.currentTimeMillis()
@@ -103,9 +103,10 @@ fun ProtoMousePage(
                         var pointerId = down.id
                         var totalDist = 0f
                         var isDrag = false
-                        // 拖动锁定或双击拖拽时保持左键按下
-                        var leftHeld = dragLocked
-                        if (leftHeld) onMouseDown("left")
+                        // 按下的瞬间就按住左键的三种情况：
+                        //   拖动锁定 / 修饰键激活（Ctrl/Shift/Alt 拖选）/ 双击后拖拽
+                        var leftHeld = dragLocked || modifierActive
+                        if (leftHeld) onButton("left", true)
 
                         var twoFingerMode: String? = null
                         var lastZoomDist: Float? = null
@@ -121,7 +122,7 @@ fun ProtoMousePage(
                                 touchPoint = null
                                 flushMove(acc, onMove)
                                 if (leftHeld) {
-                                    onMouseUp("left")
+                                    onButton("left", false)
                                 } else {
                                     val duration = System.currentTimeMillis() - downTime
                                     when {
@@ -193,7 +194,7 @@ fun ProtoMousePage(
                                         // 双击后拖动 = 按住左键
                                         if (isDoubleTap && !leftHeld) {
                                             leftHeld = true
-                                            onMouseDown("left")
+                                            onButton("left", true)
                                         }
                                     }
                                     acc.dx += delta.x * effSensitivity
@@ -212,8 +213,12 @@ fun ProtoMousePage(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = if (dragLocked) "拖 动 锁 定" else "触 摸 板 · 全 屏 接 收",
-                color = if (dragLocked) ProtoAccent.copy(alpha = 0.30f)
+                text = when {
+                    dragLocked -> "拖 动 锁 定"
+                    modifierActive -> "修 饰 键 拖 动"
+                    else -> "触 摸 板 · 全 屏 接 收"
+                },
+                color = if (dragLocked || modifierActive) ProtoAccent.copy(alpha = 0.30f)
                 else ProtoTextDim.copy(alpha = 0.28f),
                 fontSize = 13.sp,
             )

@@ -28,7 +28,6 @@ private fun isActive(spec: KeySpec, state: ProtoKeyboardState): Boolean = when (
     "Ctrl" -> state.ctrl
     "Alt" -> state.alt
     "Win" -> state.win
-    "CAP" -> state.caps
     "拖动" -> state.dragLocked
     else -> false
 }
@@ -40,7 +39,6 @@ private fun setModifierActive(state: ProtoKeyboardState, spec: KeySpec, value: B
         "Ctrl" -> state.ctrl = value
         "Alt" -> state.alt = value
         "Win" -> state.win = value
-        "CAP" -> state.caps = value
     }
 }
 
@@ -48,60 +46,82 @@ private fun setModifierActive(state: ProtoKeyboardState, spec: KeySpec, value: B
  * 一次按键的语义分发。
  * 只计算「要发什么」并回调 onSend，不关心背后是 WS / BT / UDP。
  */
+/** 修饰键 → 服务端键名。CAP 不在此列，它要按虚拟/真实模式区分处理 */
+private fun modifierProtocolName(label: String): String? = when (label) {
+    "Shift" -> "Shift_L"
+    "Ctrl" -> "Control_L"
+    "Alt" -> "Alt_L"
+    "Win" -> "Super_L"
+    else -> null
+}
+
+/**
+ * 一次按键的语义分发 —— 全部产生 down/up 状态事件，不拼装组合字符串。
+ *
+ * 组合效果（Ctrl+C）由服务端根据「此刻哪些键按着」计算。
+ */
 private fun dispatch(
     spec: KeySpec,
     swipedUp: Boolean,
     state: ProtoKeyboardState,
-    modifierMode: ModifierMode,
-    onSend: (String) -> Unit,
+    modifierLocks: ModifierLockConfig,
+    sink: ProtoSink,
     onOpenSettings: () -> Unit,
 ) {
-    // 设置键：只开设置页，不发送任何内容
+    // 设置键：只开设置页
     if (spec.label == "⚙") {
         onOpenSettings()
         return
     }
 
-    // 拖动锁定：纯前端开关，不发送任何内容
+    // 拖动锁定：纯前端开关
     if (spec.label == "拖动") {
         state.dragLocked = !state.dragLocked
         return
     }
 
-    // 1. 修饰键短按：只翻转自身状态，不发送
-    when (spec.label) {
-        "Shift" -> { state.shift = !state.shift; return }
-        "Ctrl" -> { state.ctrl = !state.ctrl; return }
-        "Alt" -> { state.alt = !state.alt; return }
-        "Win" -> { state.win = !state.win; return }
-        "CAP" -> { state.caps = !state.caps; return }
+    // CAP：CapsLock 是 toggle 键，必须 down + up 才翻转一次，前端不维护状态
+    if (spec.label == "CAP") {
+        sink.key("CapsLock", true)
+        sink.key("CapsLock", false)
+        return
     }
 
-    // 2. 计算主键内容
-    val base: String = when {
-        // 上滑：直接用副字符，不受 Shift 状态影响
-        swipedUp && spec.alt != null -> spec.alt!!
-        // 功能键（Esc / F1 / Tab / ⌫ / Enter …）原样发送
-        spec.kind == KeyKind.Action || spec.kind == KeyKind.Accent -> spec.label
-        // 普通可打印字符：虚拟 CAP 与 Shift 共同决定大小写
-        else -> if (state.caps != state.shift) spec.label.uppercase() else spec.label
+    // 其他修饰键：翻转状态并同步 down/up
+    modifierProtocolName(spec.label)?.let { modName ->
+        val next = !isActive(spec, state)
+        setModifierActive(state, spec, next)
+        sink.key(modName, next)
+        return
     }
 
-    val prefix = buildString {
-        if (state.ctrl) append("ctrl+")
-        if (state.alt) append("alt+")
-        if (state.win) append("win+")
-        if (state.shift && spec.alt == null) append("shift+")
+    // 上滑 = Shift + 主键。前端不发任何字符，大小写由服务端根据 Shift 拼合。
+    if (swipedUp && spec.alt != null) {
+        sink.key("Shift_L", true)
+        sink.key(spec.send, true)
+        sink.key(spec.send, false)
+        sink.key("Shift_L", false)
+        return
     }
-    onSend(prefix + base)
 
-    // 3. 一次性修饰键：发完立刻复位（锁定模式保持）
-    if (modifierMode == ModifierMode.OneShot) {
-        state.shift = false
-        state.ctrl = false
-        state.alt = false
-        state.win = false
-    }
+    // 普通键：keycode down + up
+    sink.key(spec.send, true)
+    sink.key(spec.send, false)
+
+    // 按各修饰键自己的配置决定是否释放（锁定的保持，一次性的清掉）
+    releaseModifiers(state, modifierLocks, sink)
+}
+
+/** 释放处于一次性模式的修饰键；锁定模式的不动 */
+private fun releaseModifiers(
+    state: ProtoKeyboardState,
+    locks: ModifierLockConfig,
+    sink: ProtoSink,
+) {
+    if (state.shift && !locks.shift) { state.shift = false; sink.key("Shift_L", false) }
+    if (state.ctrl && !locks.ctrl) { state.ctrl = false; sink.key("Control_L", false) }
+    if (state.alt && !locks.alt) { state.alt = false; sink.key("Alt_L", false) }
+    if (state.win && !locks.win) { state.win = false; sink.key("Super_L", false) }
 }
 
 /** 把状态判定与回调接好，交给 ProtoKey 只管画和收手势 */
@@ -109,29 +129,47 @@ private fun dispatch(
 internal fun RowScope.KeyCell(
     spec: KeySpec,
     state: ProtoKeyboardState,
-    modifierMode: ModifierMode,
+    modifierLocks: ModifierLockConfig,
     altTextSize: Float,
     longPressMs: Float,
-    onSend: (String) -> Unit,
+    sink: ProtoSink,
     onOpenSettings: () -> Unit,
 ) {
+    val modName = modifierProtocolName(spec.label)
     ProtoKey(
         spec = spec,
         active = isActive(spec, state),
         altTextSize = altTextSize,
         longPressMs = longPressMs,
         onGesture = { swipedUp ->
-            dispatch(spec, swipedUp, state, modifierMode, onSend, onOpenSettings)
+            dispatch(spec, swipedUp, state, modifierLocks, sink, onOpenSettings)
         },
-        onHoldStart = { setModifierActive(state, spec, true) },
-        onHoldEnd = { setModifierActive(state, spec, false) },
+        // 长按：修饰键是按住生效，普通键是发 key down 交给后端重复
+        onHoldStart = {
+            if (isModifierKey(spec)) {
+                setModifierActive(state, spec, true)
+                modName?.let { sink.key(it, true) }
+            } else {
+                sink.key(spec.send, true)
+            }
+        },
+        onHoldEnd = {
+            if (isModifierKey(spec)) {
+                setModifierActive(state, spec, false)
+                modName?.let { sink.key(it, false) }
+            } else {
+                sink.key(spec.send, false)
+                // 按住结束，一次性修饰键也要跟着释放
+                releaseModifiers(state, modifierLocks, sink)
+            }
+        },
     )
 }
 
 /**
  * 顶部操作条：鼠标页与键盘页共用，保证设置按钮位置一致。
  *
- *   <leading...> | ⇄ 目标模式（占满剩余） | ⚙ | <trailing...>
+ *   <leading...> | → 目标模式（占满剩余） | ⚙ | <trailing...>
  *
  * 鼠标页 leading=[Ctrl,Shift] trailing=[Alt,Mid,Drag]
  * 键盘页 leading=[Ctrl,Win]   trailing=[Alt]
@@ -142,10 +180,10 @@ internal fun ProtoTopBar(
     leading: List<KeySpec>,
     trailing: List<KeySpec>,
     state: ProtoKeyboardState,
-    modifierMode: ModifierMode,
+    modifierLocks: ModifierLockConfig,
     altTextSize: Float,
     longPressMs: Float,
-    onSend: (String) -> Unit,
+    sink: ProtoSink,
     onOpenSettings: () -> Unit,
     onToggleMode: () -> Unit,
     modifier: Modifier = Modifier,
@@ -160,7 +198,7 @@ internal fun ProtoTopBar(
         // 左半区
         Row(modifier = Modifier.weight(1f).fillMaxHeight()) {
             leading.forEach {
-                KeyCell(it, state, modifierMode, altTextSize, longPressMs, onSend, onOpenSettings)
+                KeyCell(it, state, modifierLocks, altTextSize, longPressMs, sink, onOpenSettings)
             }
         }
 
@@ -180,9 +218,9 @@ internal fun ProtoTopBar(
 
         // 右半区：设置固定紧跟切换按钮
         Row(modifier = Modifier.weight(1f).fillMaxHeight()) {
-            KeyCell(TopSettings, state, modifierMode, altTextSize, longPressMs, onSend, onOpenSettings)
+            KeyCell(TopSettings, state, modifierLocks, altTextSize, longPressMs, sink, onOpenSettings)
             trailing.forEach {
-                KeyCell(it, state, modifierMode, altTextSize, longPressMs, onSend, onOpenSettings)
+                KeyCell(it, state, modifierLocks, altTextSize, longPressMs, sink, onOpenSettings)
             }
         }
     }
@@ -202,7 +240,7 @@ private fun ModeChip(targetLabel: String, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = "⇄", color = ProtoAccent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(text = "→", color = ProtoAccent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.width(8.dp))
         Text(
             text = targetLabel,

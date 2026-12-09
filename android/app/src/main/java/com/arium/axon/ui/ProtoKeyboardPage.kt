@@ -36,12 +36,12 @@ private val DefaultSuggestions = listOf(
 @Composable
 fun ProtoKeyboardPage(
     state: ProtoKeyboardState,
-    modifierMode: ModifierMode,
+    modifierLocks: ModifierLockConfig,
     altTextSize: Float,
     longPressMs: Float,
     suggestionsEnabled: Boolean,
     keepKeySize: Boolean,
-    onSend: (String) -> Unit,
+    sink: ProtoSink,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -64,7 +64,7 @@ fun ProtoKeyboardPage(
                 KeyboardRows.forEach { (specs, rowWeight) ->
                     Row(modifier = Modifier.fillMaxWidth().weight(rowWeight)) {
                         specs.forEach { spec ->
-                            KeyCell(spec, state, modifierMode, altTextSize, longPressMs, onSend, onOpenSettings)
+                            KeyCell(spec, state, modifierLocks, altTextSize, longPressMs, sink, onOpenSettings)
                         }
                     }
                 }
@@ -74,7 +74,7 @@ fun ProtoKeyboardPage(
                 FunctionColumn.forEach { row ->
                     Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
                         row.forEach { spec ->
-                            KeyCell(spec, state, modifierMode, altTextSize, longPressMs, onSend, onOpenSettings)
+                            KeyCell(spec, state, modifierLocks, altTextSize, longPressMs, sink, onOpenSettings)
                         }
                     }
                 }
@@ -86,7 +86,11 @@ fun ProtoKeyboardPage(
         when {
             suggestionsEnabled -> SuggestionBar(
                 items = DefaultSuggestions,
-                onPick = onSend,
+                onPick = { label ->
+                    // 占位：整串先当键名发出，第三阶段由后端拆解为组合
+                    sink.key(label, true)
+                    sink.key(label, false)
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(SuggestionBarHeight)

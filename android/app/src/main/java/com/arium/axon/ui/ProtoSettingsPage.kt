@@ -39,12 +39,8 @@ import androidx.compose.ui.unit.sp
 fun ProtoSettingsPage(
     sensitivity: Float,
     onSensitivityChange: (Float) -> Unit,
-    capsMode: CapsMode,
-    onCapsModeChange: (CapsMode) -> Unit,
-    tempCaps: Boolean,
-    onTempCapsChange: (Boolean) -> Unit,
-    modifierMode: ModifierMode,
-    onModifierModeChange: (ModifierMode) -> Unit,
+    modifierLocks: ModifierLockConfig,
+    onModifierLocksChange: (ModifierLockConfig) -> Unit,
     altTextSize: Float,
     onAltTextSizeChange: (Float) -> Unit,
     longPressMs: Float,
@@ -53,6 +49,13 @@ fun ProtoSettingsPage(
     onSuggestionsEnabledChange: (Boolean) -> Unit,
     keepKeySize: Boolean,
     onKeepKeySizeChange: (Boolean) -> Unit,
+    modifierDrag: Boolean,
+    onModifierDragChange: (Boolean) -> Unit,
+    exitBehavior: ExitChoice?,
+    onExitBehaviorChange: (ExitChoice?) -> Unit,
+    language: String,
+    onLanguageChange: (String) -> Unit,
+    onDisconnect: (() -> Unit)? = null,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -80,6 +83,19 @@ fun ProtoSettingsPage(
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
             )
+            Spacer(Modifier.weight(1f))
+            if (onDisconnect != null) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFF7F1D1D))
+                        .border(1.dp, Color(0xFFB91C1C), RoundedCornerShape(8.dp))
+                        .clickable(onClick = onDisconnect)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                ) {
+                    Text(text = "断开连接", color = ProtoText, fontSize = 12.sp)
+                }
+            }
         }
         Spacer(Modifier.height(10.dp))
 
@@ -149,6 +165,35 @@ fun ProtoSettingsPage(
                     )
                     ProtoHint("修饰键按住多久算长按（生效到松手）")
                 }
+
+                Spacer(Modifier.height(10.dp))
+
+                // ---- 语言（和启动页共用同一份存储）----
+                ProtoSettingCard {
+                    Text(
+                        text = "语言",
+                        color = ProtoText,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    ProtoSegmented(
+                        options = listOf(
+                            "中文" to (language == "zh"),
+                            "English" to (language == "en"),
+                            "Español" to (language == "es"),
+                        ),
+                        onSelect = { index ->
+                            onLanguageChange(
+                                when (index) {
+                                    0 -> "zh"
+                                    1 -> "en"
+                                    else -> "es"
+                                },
+                            )
+                        },
+                    )
+                }
             }
 
             Spacer(Modifier.width(12.dp))
@@ -167,67 +212,32 @@ fun ProtoSettingsPage(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
                     )
+                    ProtoHint("开 = 锁定（点一下一直保持）；关 = 一次性（只影响下一个键）")
+                    Spacer(Modifier.height(4.dp))
+                    ModifierLockRow("Shift", modifierLocks.shift) {
+                        onModifierLocksChange(modifierLocks.copy(shift = it))
+                    }
+                    ModifierLockRow("Ctrl", modifierLocks.ctrl) {
+                        onModifierLocksChange(modifierLocks.copy(ctrl = it))
+                    }
+                    ModifierLockRow("Alt", modifierLocks.alt) {
+                        onModifierLocksChange(modifierLocks.copy(alt = it))
+                    }
+                    ModifierLockRow("Win", modifierLocks.win) {
+                        onModifierLocksChange(modifierLocks.copy(win = it))
+                    }
+
                     Spacer(Modifier.height(8.dp))
-                    ProtoSegmented(
-                        options = listOf(
-                            "一次性" to (modifierMode == ModifierMode.OneShot),
-                            "锁定" to (modifierMode == ModifierMode.Lock),
-                        ),
-                        onSelect = { index ->
-                            onModifierModeChange(
-                                if (index == 0) ModifierMode.OneShot else ModifierMode.Lock,
-                            )
-                        },
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    ProtoHint(
-                        if (modifierMode == ModifierMode.OneShot) {
-                            "Shift / Ctrl / Alt 点一次只影响下一个键，发完自动复位"
-                        } else {
-                            "Shift / Ctrl / Alt 点一次一直保持，直到再次点击"
-                        },
-                    )
-                }
-
-                Spacer(Modifier.height(10.dp))
-
-                ProtoSettingCard {
-                    Text(
-                        text = "CAP 键行为",
-                        color = ProtoText,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    ProtoSegmented(
-                        options = listOf(
-                            "真实 CAP" to (capsMode == CapsMode.Real),
-                            "虚拟 CAP" to (capsMode == CapsMode.Virtual),
-                        ),
-                        onSelect = { index ->
-                            onCapsModeChange(if (index == 0) CapsMode.Real else CapsMode.Virtual)
-                        },
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    ProtoHint(
-                        if (capsMode == CapsMode.Real) {
-                            "发真实的 CapsLock 给电脑，由系统切换大小写"
-                        } else {
-                            "前端自己记住大小写，直接发大写字母，电脑无需响应"
-                        },
-                    )
-
-                    // 临时 CAP 只在虚拟模式下有意义
-                    if (capsMode == CapsMode.Virtual) {
-                        Spacer(Modifier.height(8.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(text = "临时 CAP", color = ProtoText, fontSize = 13.sp)
-                                ProtoHint("按一次 CAP 只影响下一个字母，随后自动关闭")
-                            }
-                            Spacer(Modifier.width(10.dp))
-                            Switch(checked = tempCaps, onCheckedChange = onTempCapsChange)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(text = "修饰键触发拖动", color = ProtoText, fontSize = 13.sp)
+                            ProtoHint("激活 Ctrl / Shift / Alt 时，触摸板滑动自动按住左键")
                         }
+                        Spacer(Modifier.width(10.dp))
+                        Switch(
+                            checked = modifierDrag,
+                            onCheckedChange = onModifierDragChange,
+                        )
                     }
                 }
 
@@ -262,8 +272,55 @@ fun ProtoSettingsPage(
                         }
                     }
                 }
+
+                Spacer(Modifier.height(10.dp))
+
+                // ---- 返回键行为 ----
+                ProtoSettingCard {
+                    Text(
+                        text = "返回键行为",
+                        color = ProtoText,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    ProtoSegmented(
+                        options = listOf(
+                            "退后台" to (exitBehavior == ExitChoice.Background),
+                            "断开退出" to (exitBehavior == ExitChoice.Quit),
+                            "每次询问" to (exitBehavior == null),
+                        ),
+                        onSelect = { index ->
+                            onExitBehaviorChange(
+                                when (index) {
+                                    0 -> ExitChoice.Background
+                                    1 -> ExitChoice.Quit
+                                    else -> null
+                                },
+                            )
+                        },
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    ProtoHint("在鼠标 / 键盘页按手机返回键时的动作")
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun ModifierLockRow(label: String, locked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            color = ProtoText,
+            fontSize = 13.sp,
+            modifier = Modifier.weight(1f),
+        )
+        Switch(checked = locked, onCheckedChange = onChange)
     }
 }
 
