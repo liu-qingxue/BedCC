@@ -11,8 +11,8 @@ android {
         applicationId = "com.arium.axon"
         minSdk = 33 // Ed25519 由系统从 API 33 起提供，无需引入 BouncyCastle
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.7.8"
+        versionCode = 12
+        versionName = "0.2.0"
     }
 
     // All debug APKs (local builds and CI) are signed with the same

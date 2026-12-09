@@ -62,6 +62,10 @@ pub enum UiMsg {
     Mouse(f32, f32),
     Scroll(f32),
     Clients(usize),
+    /// 更新检查完毕；Some 表示有待安装的新版本
+    UpdateChecked(Option<crate::update::Release>),
+    /// 更新安装结束；Ok 为安装后的路径
+    UpdateInstalled(Result<String, String>),
 }
 
 /// 各处记录日志用的小句柄，克隆开销极低。
@@ -87,6 +91,15 @@ impl UiHandle {
     pub fn clients(&self, n: usize) {
         let _ = self.tx.send(UiMsg::Clients(n));
     }
+    pub fn set_pending_release(&self, release: crate::update::Release) {
+        let _ = self.tx.send(UiMsg::UpdateChecked(Some(release)));
+    }
+    pub fn update_checked_none(&self) {
+        let _ = self.tx.send(UiMsg::UpdateChecked(None));
+    }
+    pub fn update_installed(&self, result: Result<String, String>) {
+        let _ = self.tx.send(UiMsg::UpdateInstalled(result));
+    }
 }
 
 pub struct App {
@@ -102,6 +115,10 @@ pub struct App {
     pub candidates: Vec<Candidate>,
     pub picker: Option<usize>,
     pub quit: bool,
+    /// U 键的更新请求正在进行，避免重复触发
+    pub update_busy: bool,
+    /// 已查到但尚未安装的新版本
+    pub pending_release: Option<crate::update::Release>,
     pub page: Page,
     pub auth: Arc<StdMutex<Auth>>,
     /// 服务端公钥，写进二维码供手机核对身份
@@ -138,6 +155,8 @@ impl App {
             candidates,
             picker: None,
             quit: false,
+            update_busy: false,
+            pending_release: None,
             page: Page::Events,
             auth,
             hostkey,
@@ -155,6 +174,94 @@ impl App {
         }
     }
 
+    /// U 键：已查到新版就直接装，否则先查。
+    ///
+    /// 网络请求是阻塞的，一律丢到阻塞线程池，结果通过事件流回来 ——
+    /// TUI 的重绘与按键不能被一次连接超时卡住。
+    fn handle_update(&mut self) {
+        if self.update_busy {
+            self.log.push(
+                Fold::None,
+                Level::Warn,
+                "[更新] 正在处理上一个请求，请稍候".to_string(),
+            );
+            return;
+        }
+
+        // 已有待装的版本：这次直接安装
+        if let Some(release) = self.pending_release.take() {
+            self.log.push(
+                Fold::None,
+                Level::Info,
+                format!("[更新] 正在下载 v{}…", release.version),
+            );
+            self.update_busy = true;
+            let ui = self.ui.clone();
+            tokio::spawn(async move {
+                let result =
+                    tokio::task::spawn_blocking(move || crate::update::install(&release)).await;
+                match result {
+                    Ok(Ok(path)) => {
+                        ui.log(
+                            Fold::None,
+                            Level::Info,
+                            format!("[更新] 已安装到 {}，重启后生效", path.display()),
+                        );
+                        ui.update_installed(Ok(path.display().to_string()));
+                    }
+                    Ok(Err(e)) => {
+                        ui.log(Fold::None, Level::Error, format!("[更新] {e}"));
+                        ui.update_installed(Err(e));
+                    }
+                    Err(e) => {
+                        let msg = format!("任务异常：{e}");
+                        ui.log(Fold::None, Level::Error, format!("[更新] {msg}"));
+                        ui.update_installed(Err(msg));
+                    }
+                }
+            });
+            return;
+        }
+
+        self.log
+            .push(Fold::None, Level::Info, "[更新] 正在检查…".to_string());
+        self.update_busy = true;
+        let ui = self.ui.clone();
+        tokio::spawn(async move {
+            let result = tokio::task::spawn_blocking(crate::update::check).await;
+            match result {
+                Ok(Ok(Some(release))) => {
+                    let version = release.version.clone();
+                    ui.log(
+                        Fold::None,
+                        Level::Warn,
+                        format!(
+                            "[更新] 发现新版本 v{version}（当前 v{}），再次按 U 下载并安装",
+                            env!("CARGO_PKG_VERSION")
+                        ),
+                    );
+                    ui.set_pending_release(release);
+                }
+                Ok(Ok(None)) => {
+                    ui.log(
+                        Fold::None,
+                        Level::Info,
+                        format!("[更新] 已是最新版本（v{}）", env!("CARGO_PKG_VERSION")),
+                    );
+                    ui.update_checked_none();
+                }
+                Ok(Err(e)) => {
+                    ui.log(Fold::None, Level::Warn, format!("[更新] 检查失败：{e}"));
+                    ui.update_checked_none();
+                }
+                Err(e) => {
+                    ui.log(Fold::None, Level::Error, format!("[更新] 任务异常：{e}"));
+                    ui.update_checked_none();
+                }
+            }
+        });
+    }
+
     fn apply(&mut self, msg: UiMsg) {
         match msg {
             UiMsg::Log(fold, level, text) => self.log.push(fold, level, text),
@@ -164,6 +271,16 @@ impl App {
             }
             UiMsg::Scroll(dy) => self.last_scroll = dy,
             UiMsg::Clients(n) => self.clients = n,
+            UiMsg::UpdateChecked(release) => {
+                self.update_busy = false;
+                self.pending_release = release;
+            }
+            UiMsg::UpdateInstalled(result) => {
+                self.update_busy = false;
+                if let Err(e) = result {
+                    self.log.push(Fold::None, Level::Error, format!("[更新] {e}"));
+                }
+            }
         }
     }
 
@@ -245,6 +362,9 @@ impl App {
                 crate::adb::setup_reverse(self.port, &self.ui);
             }
             KeyCode::Char('c') | KeyCode::Char('C') => self.log.clear(),
+            // 更新：U 键两段式。先查，发现新版后再按一次才下载安装。
+            // 查网络要阻塞，放到阻塞线程池，结果通过事件流回来。
+            KeyCode::Char('u') | KeyCode::Char('U') => self.handle_update(),
             _ => {}
         }
     }

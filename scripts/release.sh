@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+#
+# 发布 BedCC：编译三个产物、打 tag、创建 GitHub release 并上传。
+#
+# 为什么需要脚本：产物必须用固定名字。手机端的 APK_ASSET_NAME 是硬编码的
+# 「bedcc-android.apk」，而 Gradle 产出叫 app-debug.apk；电脑端的
+# asset_name() 拼的是「bedcc-<os>-<arch>[.exe]」。任何一处名字对不上，
+# 更新功能就只会报「release 里没有对应产物」。手工改名容易漏，交给脚本。
+#
+# 用法:
+#   ./scripts/release.sh              # 用 Cargo.toml 里的版本号
+#   ./scripts/release.sh v0.2.1       # 显式指定
+#   ./scripts/release.sh --dry-run    # 只编译打包，不推送
+#
+# 前置：gh 已登录（gh auth status），mingw-w64-gcc 已安装（交叉编译 Windows）
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+DIST="$ROOT/dist"
+DRY_RUN=0
+TAG=""
+
+for arg in "$@"; do
+    case "$arg" in
+        --dry-run) DRY_RUN=1 ;;
+        v*)        TAG="$arg" ;;
+        *)         echo "未知参数: $arg" >&2; exit 2 ;;
+    esac
+done
+
+say()  { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
+warn() { printf '\033[1;33m[警告] %s\033[0m\n' "$*"; }
+die()  { printf '\033[1;31m[错误] %s\033[0m\n' "$*" >&2; exit 1; }
+
+# ---- 版本号：默认取 Cargo.toml，并与 Android 对齐 ----
+CARGO_VER="$(grep -m1 '^version' "$ROOT/server-rust/Cargo.toml" | sed 's/.*"\(.*\)".*/\1/')"
+ANDROID_VER="$(grep -m1 'versionName' "$ROOT/android/app/build.gradle.kts" | sed 's/.*"\(.*\)".*/\1/')"
+
+if [ "$CARGO_VER" != "$ANDROID_VER" ]; then
+    die "两端版本号不一致：server-rust=$CARGO_VER android=$ANDROID_VER
+版本协商依赖两者相同，先统一再发布。"
+fi
+
+[ -n "$TAG" ] || TAG="v$CARGO_VER"
+VERSION="${TAG#v}"
+
+say "发布 $TAG（版本 $VERSION）"
+
+# ---- 前置检查 ----
+if [ "$DRY_RUN" -eq 0 ]; then
+    command -v gh >/dev/null || die "未安装 gh（GitHub CLI）"
+    gh auth status >/dev/null 2>&1 || die "gh 未登录，先执行 gh auth login"
+    git -C "$ROOT" rev-parse "$TAG" >/dev/null 2>&1 && die "tag $TAG 已存在"
+    [ -z "$(git -C "$ROOT" status --porcelain)" ] || die "工作区有未提交改动，先提交"
+fi
+
+# ---- 编译 ----
+say "编译服务端（Linux）"
+cargo build --release --manifest-path "$ROOT/server-rust/Cargo.toml"
+
+say "编译服务端（Windows）"
+if command -v x86_64-w64-mingw32-gcc >/dev/null; then
+    cargo build --release --target x86_64-pc-windows-gnu \
+        --manifest-path "$ROOT/server-rust/Cargo.toml"
+else
+    warn "未安装 mingw-w64-gcc，跳过 Windows 产物"
+fi
+
+say "编译 Android APK"
+(cd "$ROOT/android" && ./gradlew :app:assembleDebug --offline -q)
+
+# ---- 收集产物：名字必须与更新逻辑里的常量一致 ----
+say "整理产物到 dist/"
+mkdir -p "$DIST"
+
+install_artifact() {
+    local src="$1" dst="$2"
+    [ -f "$src" ] || die "找不到产物：$src"
+    cp -f "$src" "$DIST/$dst"
+    chmod 755 "$DIST/$dst" 2>/dev/null || true
+    printf '  %-32s %s\n' "$dst" "$(du -h "$DIST/$dst" | cut -f1)"
+}
+
+install_artifact "$ROOT/server-rust/target/release/bedcc" \
+                 "bedcc-linux-x86_64"
+
+if [ -f "$ROOT/server-rust/target/x86_64-pc-windows-gnu/release/bedcc.exe" ]; then
+    install_artifact "$ROOT/server-rust/target/x86_64-pc-windows-gnu/release/bedcc.exe" \
+                     "bedcc-windows-x86_64.exe"
+fi
+
+install_artifact "$ROOT/android/app/build/outputs/apk/debug/app-debug.apk" \
+                 "bedcc-android.apk"
+
+if [ "$DRY_RUN" -eq 1 ]; then
+    say "dry-run：产物已生成于 dist/，未推送"
+    exit 0
+fi
+
+# ---- 打 tag 并发布 ----
+say "创建 tag $TAG"
+git -C "$ROOT" tag -a "$TAG" -m "BedCC $VERSION"
+git -C "$ROOT" push origin "$TAG"
+
+say "创建 GitHub release 并上传产物"
+# gh 在仓库目录下会自动识别 remote，不需要 --repo
+ASSETS=("$DIST/bedcc-linux-x86_64" "$DIST/bedcc-android.apk")
+[ -f "$DIST/bedcc-windows-x86_64.exe" ] && ASSETS+=("$DIST/bedcc-windows-x86_64.exe")
+
+gh release create "$TAG" \
+    --title "BedCC $VERSION" \
+    --notes "BedCC $VERSION" \
+    "${ASSETS[@]}"
+
+say "完成：$TAG 已发布"
+echo
+echo "两端更新功能现在可以验证了："
+echo "  电脑端：启动后按 U"
+echo "  手机端：启动页点「检查更新」"
