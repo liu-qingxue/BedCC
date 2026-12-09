@@ -82,7 +82,7 @@ impl ServerMessage {
 
     pub fn hello(udp: u16) -> Self {
         ServerMessage::Hello {
-            app: "axon",
+            app: "bedcc",
             proto: PROTO_VERSION,
             version: env!("CARGO_PKG_VERSION"),
             udp,

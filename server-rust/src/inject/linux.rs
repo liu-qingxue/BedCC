@@ -40,7 +40,7 @@ impl Uinput {
 
         let device = VirtualDevice::builder()
             .map_err(|e| format!("无法访问 uinput：{e}"))?
-            .name("Axon Virtual Input")
+            .name("BedCC Virtual Input")
             .with_keys(&keys)
             .map_err(|e| format!("注册按键失败：{e}"))?
             .with_relative_axes(&axes)

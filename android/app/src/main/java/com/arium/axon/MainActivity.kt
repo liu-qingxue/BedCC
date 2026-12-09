@@ -349,7 +349,7 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
     /**
      * 解析二维码内容并直接发起连接。
      *
-     * 支持 axon://IP:端口?udp=&code=&pk= 与本项目早期的 http:// 形式。
+     * 支持 bedcc://IP:端口?udp=&code=&pk= 与本项目早期的 http:// 形式。
      * pk 是电脑公钥，必须存下来 —— 之后每次连接都靠它识别对面是否被冒充。
      */
     private fun connectFromQr(raw: String) {

@@ -4,7 +4,7 @@
 //! 所有输出改走消息通道，由这一个循环统一渲染，
 //! 因此日志不会再把界面推着往上滚。
 
-use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+use crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use crossterm::execute;
 use crossterm::terminal::{
     disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen,
@@ -256,6 +256,12 @@ fn spawn_key_reader() -> UnboundedReceiver<KeyEvent> {
     std::thread::spawn(move || loop {
         match crossterm::event::read() {
             Ok(Event::Key(k)) => {
+                // 只收「按下」。系统会把按住不放拆成一串 Repeat 事件，
+                // 而 TUI 里的快捷键都是切换型，重复执行会让页面疯狂闪烁。
+                // 这只是过滤事件类型，不引入任何按键状态管理。
+                if k.kind != KeyEventKind::Press {
+                    continue;
+                }
                 if tx.send(k).is_err() {
                     break;
                 }

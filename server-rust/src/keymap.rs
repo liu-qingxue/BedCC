@@ -52,6 +52,8 @@ fn lookup(name: &str) -> Option<u16> {
 }
 
 /// 注册 uinput 设备时需要把所有可能用到的键码一次性报给内核。
+/// Windows 侧不需要预先注册，键码按事件随时翻译，故仅 Linux 使用。
+#[cfg(unix)]
 pub fn all_keycodes() -> impl Iterator<Item = u16> {
     KEYS.iter().map(|(_, c)| *c)
 }

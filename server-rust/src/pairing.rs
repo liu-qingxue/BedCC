@@ -127,7 +127,7 @@ fn write_peers(path: &PathBuf, peers: &[VerifyingKey]) -> std::io::Result<()> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
-    let mut text = String::from("# Axon 已配对设备公钥（每行一个，可手动删除以撤销）\n");
+    let mut text = String::from("# BedCC 已配对设备公钥（每行一个，可手动删除以撤销）\n");
     for key in peers {
         text.push_str(&hex_encode(&key.to_bytes()));
         text.push('\n');
@@ -155,7 +155,7 @@ mod tests {
         Auth {
             code: "abcd1234".into(),
             peers: Vec::new(),
-            peers_path: std::env::temp_dir().join("axon_test_peers"),
+            peers_path: std::env::temp_dir().join("bedcc_test_peers"),
         }
     }
 

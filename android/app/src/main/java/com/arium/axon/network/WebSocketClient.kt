@@ -135,7 +135,7 @@ class WebSocketClient(
                 // hello 是服务端认可连接的最终标志：
                 // Wi-Fi 走 authok → hello，USB 免鉴权直接 hello。
                 // 把「已连接」挂在这里，两条路径才都能进控制页。
-                if (json.optString("app") != "axon") {
+                if (json.optString("app") != "bedcc") {
                     listener.onError("对面不是 Axon 服务端")
                     webSocket.close(4004, "not axon")
                     return

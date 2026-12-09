@@ -5,6 +5,7 @@
 
 mod adb;
 mod config;
+mod console;
 mod identity;
 mod inject;
 mod keymap;
@@ -35,6 +36,7 @@ const PORT_SCAN_LIMIT: u16 = 50;
 
 #[tokio::main]
 async fn main() {
+    console::init();
     let opts = parse_args();
     let start_port = opts.port;
 
@@ -245,7 +247,7 @@ fn parse_args() -> Options {
                 std::process::exit(0);
             }
             "-V" | "--version" => {
-                println!("axon-server {}", env!("CARGO_PKG_VERSION"));
+                println!("bedcc-server {}", env!("CARGO_PKG_VERSION"));
                 std::process::exit(0);
             }
             other => {
@@ -264,9 +266,9 @@ fn parse_args() -> Options {
 }
 
 fn print_help() {
-    println!("axon-server {}", env!("CARGO_PKG_VERSION"));
+    println!("bedcc-server {}", env!("CARGO_PKG_VERSION"));
     println!();
-    println!("用法: axon [选项]");
+    println!("用法: bedcc [选项]");
     println!();
     println!("选项:");
     println!("  -p, --port <端口>   TCP 与 UDP 共用端口，默认 {DEFAULT_PORT}（被占用时自动向后找）");
