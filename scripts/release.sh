@@ -43,6 +43,18 @@ say()  { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m[警告] %s\033[0m\n' "$*"; }
 die()  { printf '\033[1;31m[错误] %s\033[0m\n' "$*" >&2; exit 1; }
 
+# 找一个可用的编辑器：用户偏好的排前面，找不到再按常见程度退
+pick_editor() {
+    for candidate in "${EDITOR:-}" "${VISUAL:-}" nano micro vim vi; do
+        [ -n "$candidate" ] || continue
+        if command -v "$candidate" >/dev/null 2>&1; then
+            echo "$candidate"
+            return 0
+        fi
+    done
+    echo ""
+}
+
 # ---- --bump：只改两个源文件，改完就退出 ----
 # 脚本不碰 git 提交：发布是对外的动作，提交应该由人确认后再做。
 if [ -n "$BUMP" ]; then
@@ -90,7 +102,23 @@ say "发布 $TAG（版本 $VERSION）"
 if [ "$DRY_RUN" -eq 0 ]; then
     command -v gh >/dev/null || die "未安装 gh（GitHub CLI）"
     gh auth status >/dev/null 2>&1 || die "gh 未登录，先执行 gh auth login"
-    git -C "$ROOT" rev-parse "$TAG" >/dev/null 2>&1 && die "tag $TAG 已存在"
+
+    # 判定源必须是现场，不是本地 .git：
+    # 用户在网页上删了 release/tag，本地 tag 还在，只查本地会误报已存在。
+    say "检查 $TAG 是否已被占用"
+
+    if gh release view "$TAG" >/dev/null 2>&1; then
+        die "GitHub 上已存在 release $TAG。\n删除后重试：gh release delete $TAG --cleanup-tag\n或升版号：--bump <新版本>"
+    fi
+    if git -C "$ROOT" ls-remote --tags origin "refs/tags/$TAG" 2>/dev/null | grep -q .; then
+        die "远程仓库已有 tag $TAG。\n删除后重试：git push origin :$TAG"
+    fi
+    # 本地残留的 tag 会让后面的 git tag 失败，一并清掉
+    if git -C "$ROOT" rev-parse "$TAG" >/dev/null 2>&1; then
+        warn "本地残留 tag $TAG（远程已无），自动删除"
+        git -C "$ROOT" tag -d "$TAG" >/dev/null
+    fi
+
     [ -z "$(git -C "$ROOT" status --porcelain)" ] || die "工作区有未提交改动，先提交"
 fi
 
@@ -145,7 +173,14 @@ TITLE="BedCC $VERSION"
 NOTES_FILE=$(mktemp)
 trap 'rm -f "$NOTES_FILE"' EXIT
 
-PREV_TAG=$(git -C "$ROOT" describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)
+PREV_TAG=$(git -C "$ROOT" describe --tags --abbrev=0 HEAD 2>/dev/null || true)
+if [ -n "$PREV_TAG" ]; then
+    # 当前 HEAD 可能就停在某个 tag 上，那要往前退一步，
+    # 否则范围是空的
+    [ "$(git -C "$ROOT" rev-list -n1 "$PREV_TAG")" = "$(git -C "$ROOT" rev-list -n1 HEAD)" ] \
+        && PREV_TAG=$(git -C "$ROOT" describe --tags --abbrev=0 "$PREV_TAG^" 2>/dev/null || true)
+fi
+
 if [ -n "$PREV_TAG" ]; then
     git -C "$ROOT" log --pretty=format:'- %s' "$PREV_TAG"..HEAD > "$NOTES_FILE"
     RANGE_DESC="$PREV_TAG..HEAD"
@@ -156,17 +191,50 @@ fi
 
 if [ -t 0 ] && [ -t 1 ]; then
     say "发布说明（预填来自 $RANGE_DESC）"
-    echo "  将打开 \${EDITOR:-vi}，保存退出后继续；清空文件则不附带说明。"
-    read -r -p "  按回车编辑，或直接输入 s 跳过编辑: " choice
-    if [ "${choice:-}" != "s" ]; then
-        "${EDITOR:-vi}" "$NOTES_FILE"
-    fi
+    echo "  当前内容："
+    sed 's/^/    /' "$NOTES_FILE"
+    echo
+    echo "  回车 = 打开编辑器修改（退出编辑器就是继续，不是取消）"
+    echo "  s    = 就用上面这些内容"
+    echo "  q    = 取消发布"
+    read -r -p "  选择 [回车/s/q]: " choice
+    case "${choice:-}" in
+        q|Q) die "已取消" ;;
+        s|S) : ;;
+        *)
+            EDITOR_BIN=$(pick_editor)
+            if [ -z "$EDITOR_BIN" ]; then
+                warn "没找到任何可用的编辑器，沿用预填内容"
+            else
+                echo "  使用 $EDITOR_BIN 打开…"
+                "$EDITOR_BIN" "$NOTES_FILE"
+                echo
+                echo "  修改后的内容："
+                sed 's/^/    /' "$NOTES_FILE"
+            fi
+            ;;
+    esac
 fi
 
 NOTES=$(cat "$NOTES_FILE")
 [ -n "$NOTES" ] || NOTES="BedCC $VERSION"
 
 say "创建 tag $TAG"
+# 真正动手前的最后一道确认：ttag 推送出去就不好看了，
+# 给一个能反悔的机会。
+if [ -t 0 ] && [ -t 1 ]; then
+    echo "  将要："
+    echo "    1. 打 tag $TAG 并推送到远程"
+    echo "    2. 创建 GitHub release 并上传 $(ls -1 "$DIST" | wc -l) 个产物"
+    echo "    3. 发布后无法静默撤回，需 gh release delete $TAG --cleanup-tag"
+    echo
+    read -r -p "  确认发布？[y/N] " confirm
+    case "${confirm:-}" in
+        y|Y|yes|YES) ;;
+        *) die "已取消，什么都没推" ;;
+    esac
+fi
+
 git -C "$ROOT" tag -a "$TAG" -m "BedCC $VERSION"
 git -C "$ROOT" push origin "$TAG"
 
