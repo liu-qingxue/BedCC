@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.sp
  * 默认行为可在设置页里改成固定动作，那样就不会再弹出。
  */
 @Composable
-internal fun ProtoExitDialog(
+internal fun ExitDialog(
     rememberChecked: Boolean,
     onRememberChange: (Boolean) -> Unit,
     onBackground: () -> Unit,
@@ -48,21 +48,21 @@ internal fun ProtoExitDialog(
             modifier = Modifier
                 .width(460.dp)
                 .clip(RoundedCornerShape(18.dp))
-                .background(ProtoSurface)
-                .border(1.dp, ProtoBorder, RoundedCornerShape(18.dp))
+                .background(UiSurface)
+                .border(1.dp, UiBorder, RoundedCornerShape(18.dp))
                 .clickable { /* 吞掉点击，避免穿透遮罩 */ }
                 .padding(horizontal = 22.dp, vertical = 20.dp),
         ) {
             Text(
                 text = "退出 Axon",
-                color = ProtoText,
+                color = UiText,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
             )
             Spacer(Modifier.height(8.dp))
             Text(
                 text = "选择如何处理当前会话，可在设置里固定这个选择",
-                color = ProtoTextDim,
+                color = UiTextDim,
                 fontSize = 12.sp,
             )
             Spacer(Modifier.height(18.dp))
@@ -95,7 +95,7 @@ internal fun ProtoExitDialog(
                 Checkbox(checked = rememberChecked, onCheckedChange = onRememberChange)
                 Text(
                     text = "记住本次选择（下次不再询问）",
-                    color = ProtoTextDim,
+                    color = UiTextDim,
                     fontSize = 12.sp,
                 )
             }
@@ -108,7 +108,7 @@ internal fun ProtoExitDialog(
                     .clickable(onClick = onCancel)
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             ) {
-                Text(text = "取消", color = ProtoTextDim, fontSize = 13.sp)
+                Text(text = "取消", color = UiTextDim, fontSize = 13.sp)
             }
         }
     }
@@ -126,9 +126,9 @@ private fun DialogButton(
             .clip(RoundedCornerShape(10.dp))
             .background(
                 if (primary) {
-                    Brush.horizontalGradient(listOf(ProtoAccent, ProtoAccent2))
+                    Brush.horizontalGradient(listOf(UiAccent, UiAccent2))
                 } else {
-                    Brush.horizontalGradient(listOf(ProtoKeyModifier, ProtoKeyModifier))
+                    Brush.horizontalGradient(listOf(UiKeyModifier, UiKeyModifier))
                 },
             )
             .clickable(onClick = onClick)
@@ -137,7 +137,7 @@ private fun DialogButton(
     ) {
         Text(
             text = label,
-            color = ProtoText,
+            color = UiText,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
         )

@@ -23,7 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private fun isActive(spec: KeySpec, state: ProtoKeyboardState): Boolean = when (spec.label) {
+private fun isActive(spec: KeySpec, state: KeyboardState): Boolean = when (spec.label) {
     "Shift" -> state.shift
     "Ctrl" -> state.ctrl
     "Alt" -> state.alt
@@ -33,7 +33,7 @@ private fun isActive(spec: KeySpec, state: ProtoKeyboardState): Boolean = when (
 }
 
 /** 长按修饰键时直接改写状态，松手立即复原 */
-private fun setModifierActive(state: ProtoKeyboardState, spec: KeySpec, value: Boolean) {
+private fun setModifierActive(state: KeyboardState, spec: KeySpec, value: Boolean) {
     when (spec.label) {
         "Shift" -> state.shift = value
         "Ctrl" -> state.ctrl = value
@@ -63,9 +63,9 @@ private fun modifierProtocolName(label: String): String? = when (label) {
 private fun dispatch(
     spec: KeySpec,
     swipedUp: Boolean,
-    state: ProtoKeyboardState,
+    state: KeyboardState,
     modifierLocks: ModifierLockConfig,
-    sink: ProtoSink,
+    sink: ControlSink,
     onOpenSettings: () -> Unit,
 ) {
     // 设置键：只开设置页
@@ -114,9 +114,9 @@ private fun dispatch(
 
 /** 释放处于一次性模式的修饰键；锁定模式的不动 */
 private fun releaseModifiers(
-    state: ProtoKeyboardState,
+    state: KeyboardState,
     locks: ModifierLockConfig,
-    sink: ProtoSink,
+    sink: ControlSink,
 ) {
     if (state.shift && !locks.shift) { state.shift = false; sink.key("Shift_L", false) }
     if (state.ctrl && !locks.ctrl) { state.ctrl = false; sink.key("Control_L", false) }
@@ -124,19 +124,19 @@ private fun releaseModifiers(
     if (state.win && !locks.win) { state.win = false; sink.key("Super_L", false) }
 }
 
-/** 把状态判定与回调接好，交给 ProtoKey 只管画和收手势 */
+/** 把状态判定与回调接好，交给 KeyButton 只管画和收手势 */
 @Composable
 internal fun RowScope.KeyCell(
     spec: KeySpec,
-    state: ProtoKeyboardState,
+    state: KeyboardState,
     modifierLocks: ModifierLockConfig,
     altTextSize: Float,
     longPressMs: Float,
-    sink: ProtoSink,
+    sink: ControlSink,
     onOpenSettings: () -> Unit,
 ) {
     val modName = modifierProtocolName(spec.label)
-    ProtoKey(
+    KeyButton(
         spec = spec,
         active = isActive(spec, state),
         altTextSize = altTextSize,
@@ -175,15 +175,15 @@ internal fun RowScope.KeyCell(
  * 键盘页 leading=[Ctrl,Win]   trailing=[Alt]
  */
 @Composable
-internal fun ProtoTopBar(
-    mode: ProtoMode,
+internal fun ControlTopBar(
+    mode: ControlMode,
     leading: List<KeySpec>,
     trailing: List<KeySpec>,
-    state: ProtoKeyboardState,
+    state: KeyboardState,
     modifierLocks: ModifierLockConfig,
     altTextSize: Float,
     longPressMs: Float,
-    sink: ProtoSink,
+    sink: ControlSink,
     onOpenSettings: () -> Unit,
     onToggleMode: () -> Unit,
     modifier: Modifier = Modifier,
@@ -211,7 +211,7 @@ internal fun ProtoTopBar(
             contentAlignment = Alignment.Center,
         ) {
             ModeChip(
-                targetLabel = if (mode == ProtoMode.Mouse) "键盘" else "鼠标",
+                targetLabel = if (mode == ControlMode.Mouse) "键盘" else "鼠标",
                 onClick = onToggleMode,
             )
         }
@@ -234,17 +234,17 @@ private fun ModeChip(targetLabel: String, onClick: () -> Unit) {
             .fillMaxWidth()
             .fillMaxHeight()
             .clip(RoundedCornerShape(12.dp))
-            .background(ProtoSurface.copy(alpha = 0.92f))
-            .border(1.dp, ProtoBorder, RoundedCornerShape(12.dp))
+            .background(UiSurface.copy(alpha = 0.92f))
+            .border(1.dp, UiBorder, RoundedCornerShape(12.dp))
             .clickable(onClick = onClick),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = "→", color = ProtoAccent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(text = "→", color = UiAccent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.width(8.dp))
         Text(
             text = targetLabel,
-            color = ProtoText,
+            color = UiText,
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium,
         )

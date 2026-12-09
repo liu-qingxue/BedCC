@@ -5,10 +5,10 @@ import android.content.Context
 /**
  * 设置持久化。用独立的 SharedPreferences 文件，不和语言偏好混在一起。
  *
- * 写入策略：ProtoRoot 里用 LaunchedEffect 监听全部字段，任一变化就整体存一次。
+ * 写入策略：ControlRoot 里用 LaunchedEffect 监听全部字段，任一变化就整体存一次。
  * 设置项不多，整体覆盖比逐字段判断简单且不易漏。
  */
-class ProtoSettingsStore(context: Context) {
+class SettingsStore(context: Context) {
     private val prefs =
         context.getSharedPreferences("axon_proto_settings", Context.MODE_PRIVATE)
 

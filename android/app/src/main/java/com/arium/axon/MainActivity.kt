@@ -21,7 +21,7 @@ import com.arium.axon.network.InputClient
 import com.arium.axon.network.WebSocketClient
 import com.arium.axon.theme.AxonTheme
 import com.arium.axon.ui.ConnectScreen
-import com.arium.axon.ui.ProtoControlScreen
+import com.arium.axon.ui.ControlScreen
 import com.arium.axon.ui.QrScannerScreen
 import com.arium.axon.ui.StartScreen
 enum class AppScreen {
@@ -160,7 +160,7 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
                             }
                             AppScreen.Control -> {
                                 activeClient?.let { client ->
-                                    ProtoControlScreen(
+                                    ControlScreen(
                                         client = client,
                                         onDisconnect = {
                                             client.disconnect()

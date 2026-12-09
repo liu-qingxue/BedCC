@@ -34,14 +34,14 @@ private val DefaultSuggestions = listOf(
 )
 
 @Composable
-fun ProtoKeyboardPage(
-    state: ProtoKeyboardState,
+fun KeyboardPage(
+    state: KeyboardState,
     modifierLocks: ModifierLockConfig,
     altTextSize: Float,
     longPressMs: Float,
     suggestionsEnabled: Boolean,
     keepKeySize: Boolean,
-    sink: ProtoSink,
+    sink: ControlSink,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -117,14 +117,14 @@ private fun SuggestionBar(
                 modifier = Modifier
                     .padding(end = 6.dp)
                     .clip(RoundedCornerShape(9.dp))
-                    .background(ProtoSurface)
-                    .border(1.dp, ProtoBorder, RoundedCornerShape(9.dp))
+                    .background(UiSurface)
+                    .border(1.dp, UiBorder, RoundedCornerShape(9.dp))
                     .clickable { onPick(label) }
                     .padding(horizontal = 14.dp, vertical = 7.dp),
             ) {
                 Text(
                     text = label,
-                    color = ProtoText,
+                    color = UiText,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
