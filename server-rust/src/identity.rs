@@ -11,6 +11,7 @@ use std::path::PathBuf;
 
 use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 
+use crate::paths;
 use crate::pairing::{hex_decode, hex_encode};
 
 pub struct Identity {
@@ -86,18 +87,8 @@ pub fn verify_host(public_hex: &str, message: &[u8], sig_hex: &str) -> Result<()
         .map_err(|_| "电脑签名校验失败".to_string())
 }
 
-fn config_dir() -> Option<PathBuf> {
-    let base = match std::env::var_os("XDG_CONFIG_HOME") {
-        Some(v) if !v.is_empty() => PathBuf::from(v),
-        _ => PathBuf::from(std::env::var_os("HOME")?).join(".config"),
-    };
-    Some(base.join("axon"))
-}
-
 fn key_path() -> PathBuf {
-    config_dir()
-        .unwrap_or_else(|| PathBuf::from("."))
-        .join("host_key")
+    paths::host_key_path()
 }
 
 fn write_key(path: &PathBuf, signing: &SigningKey) -> std::io::Result<()> {
@@ -108,11 +99,8 @@ fn write_key(path: &PathBuf, signing: &SigningKey) -> std::io::Result<()> {
     let mut file = std::fs::File::create(path)?;
     file.write_all(hex_encode(&signing.to_bytes()).as_bytes())?;
     file.write_all(b"\n")?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600)).ok();
-    }
+    drop(file);
+    paths::restrict_to_owner(path);
     Ok(())
 }
 
