@@ -49,6 +49,8 @@ internal data class KeySpec(
     val weight: Float = 1f,
     /** 纯前端交互按钮（设置 / 拖动锁定）：不向后端发任何事件 */
     val local: Boolean = false,
+    /** 走鼠标按钮通道（left / right / middle），与键盘 keycode 分开 */
+    val button: String? = null,
 )
 
 // ============ 行 1：Esc + F1~F12 + PrtSc ============
@@ -126,7 +128,7 @@ internal val TopWin = KeySpec("Win", send = "Super_L", kind = KeyKind.Modifier, 
 internal val TopSettings = KeySpec("⚙", kind = KeyKind.Action, weight = 1.2f, local = true)
 internal val TopAlt = KeySpec("Alt", send = "Alt_L", kind = KeyKind.Modifier, weight = 1.5f)
 /** 鼠标页：中键点击（浏览器开新标签 / 关标签 / 自动滚动） */
-internal val TopMid = KeySpec("中键", kind = KeyKind.Action, weight = 1.2f)
+internal val TopMid = KeySpec("中键", button = "middle", kind = KeyKind.Action, weight = 1.2f)
 /** 拖动锁定：点亮后触摸板的滑动变成按住左键拖拽 */
 internal val TopDrag = KeySpec("拖动", kind = KeyKind.Action, weight = 1.2f, local = true)
 

@@ -80,6 +80,13 @@ private fun dispatch(
         return
     }
 
+    // 鼠标按钮：中键短按是一次点击（浏览器开/关标签），按住则生效到松手
+    spec.button?.let { name ->
+        sink.button(name, true)
+        sink.button(name, false)
+        return
+    }
+
     // CAP：CapsLock 是 toggle 键，必须 down + up 才翻转一次，前端不维护状态
     if (spec.label == "CAP") {
         sink.key("CapsLock", true)
@@ -146,21 +153,27 @@ internal fun RowScope.KeyCell(
         },
         // 长按：修饰键是按住生效，普通键是发 key down 交给后端重复
         onHoldStart = {
-            if (isModifierKey(spec)) {
-                setModifierActive(state, spec, true)
-                modName?.let { sink.key(it, true) }
-            } else {
-                sink.key(spec.send, true)
+            when {
+                spec.button != null -> sink.button(spec.button, true)
+                isModifierKey(spec) -> {
+                    setModifierActive(state, spec, true)
+                    modName?.let { sink.key(it, true) }
+                }
+                else -> sink.key(spec.send, true)
             }
         },
         onHoldEnd = {
-            if (isModifierKey(spec)) {
-                setModifierActive(state, spec, false)
-                modName?.let { sink.key(it, false) }
-            } else {
-                sink.key(spec.send, false)
-                // 按住结束，一次性修饰键也要跟着释放
-                releaseModifiers(state, modifierLocks, sink)
+            when {
+                spec.button != null -> sink.button(spec.button, false)
+                isModifierKey(spec) -> {
+                    setModifierActive(state, spec, false)
+                    modName?.let { sink.key(it, false) }
+                }
+                else -> {
+                    sink.key(spec.send, false)
+                    // 按住结束，一次性修饰键也要跟着释放
+                    releaseModifiers(state, modifierLocks, sink)
+                }
             }
         },
     )

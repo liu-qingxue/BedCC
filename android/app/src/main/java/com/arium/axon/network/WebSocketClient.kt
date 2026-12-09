@@ -6,11 +6,22 @@ import okhttp3.WebSocketListener
 import okhttp3.Response
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
-class WebSocketClient(private val listener: WebSocketConnectionListener) : InputClient {
+class WebSocketClient(
+    private val listener: WebSocketConnectionListener,
+    private val authKeys: AuthKeys,
+    private val authStore: AuthStore,
+) : InputClient {
     private var serverIp: String = ""
     override fun getServerIp(): String {
         return serverIp
     }
+
+    /** 服务端在 challenge 里出示的公钥，用于验证 authok 的签名 */
+    private var hostKey: String = ""
+    /** 本次握手自生成的 nonce，服务端必须对它签名 */
+    private var pendingNonce: String = ""
+    /** 本次连接携带的配对码；为空表示走已配对设备的挑战应答 */
+    private var pairCode: String? = null
     private var client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(5, TimeUnit.SECONDS)
         .readTimeout(0, TimeUnit.MILLISECONDS)
@@ -22,28 +33,32 @@ class WebSocketClient(private val listener: WebSocketConnectionListener) : Input
         fun onDisconnected()
         fun onError(message: String)
     }
-    fun connect(url: String) {
+    /**
+     * @param pairCode 配对码；已配对设备传 null 走挑战应答
+     */
+    fun connect(url: String, pairCode: String? = null) {
+        this.pairCode = pairCode?.trim()?.takeIf { it.isNotEmpty() }
+        hostKey = ""
+        pendingNonce = ""
         try {
-            serverIp = java.net.URI(url).host ?: ""
+            val uri = java.net.URI(url)
+            serverIp = uri.host ?: ""
+            // 先按「同端口」假设，hello 会带来权威值
+            udpPort = if (uri.port > 0) uri.port else 0
         } catch (e: Exception) {
             serverIp = ""
+            udpPort = 0
         }
         val request = Request.Builder().url(url).build()
         webSocket = client.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
-                listener.onConnected()
+                // 真正的「已连接」要等认证通过，这里不发 onConnected
             }
             override fun onMessage(webSocket: WebSocket, text: String) {
                 try {
-                    val json = org.json.JSONObject(text)
-                    if (json.optString("type") == "ping") {
-                        val timestamp = json.optLong("timestamp")
-                        val responseJson = org.json.JSONObject()
-                        responseJson.put("type", "pong")
-                        responseJson.put("timestamp", timestamp)
-                        webSocket.send(responseJson.toString())
-                    }
+                    handleMessage(webSocket, JSONObject(text))
                 } catch (e: Exception) {
+                    listener.onError("响应解析失败：${e.message}")
                 }
             }
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
@@ -54,6 +69,74 @@ class WebSocketClient(private val listener: WebSocketConnectionListener) : Input
             }
         })
     }
+    /**
+     * 认证握手。三步走完才算连上：
+     *   1. 服务端 challenge → 核对 hostkey，回 auth 或 pair
+     *   2. 服务端 authok → 用 hostkey 验证它对我们 nonce 的签名
+     *   3. 服务端 hello → 记录 UDP 端口，通知上层可以进入控制页
+     */
+    private fun handleMessage(webSocket: WebSocket, json: JSONObject) {
+        when (json.optString("type")) {
+            "challenge" -> {
+                hostKey = json.optString("hostkey")
+                val serverNonce = json.optString("nonce")
+
+                when (authStore.checkHostKey(hostKey)) {
+                    AuthStore.HostCheck.Changed -> {
+                        listener.onError("电脑身份与上次不一致，可能被冒充。请在设置里清除信任后重新扫码。")
+                        webSocket.close(4001, "host key changed")
+                        return
+                    }
+                    else -> Unit
+                }
+
+                pendingNonce = randomHex(16)
+                val payload = JSONObject()
+                if (pairCode != null) {
+                    payload.put("type", "pair")
+                    payload.put("code", pairCode)
+                } else {
+                    payload.put("type", "auth")
+                    payload.put("sig", authKeys.sign(serverNonce.toByteArray()))
+                }
+                payload.put("pubkey", authKeys.publicHex)
+                payload.put("nonce", pendingNonce)
+                webSocket.send(payload.toString())
+            }
+
+            "authok" -> {
+                val sig = json.optString("sig")
+                if (!AuthKeys.verify(hostKey, pendingNonce.toByteArray(), sig)) {
+                    listener.onError("电脑签名校验失败，连接不可信")
+                    webSocket.close(4002, "bad host signature")
+                    return
+                }
+                authStore.markPaired()
+                listener.onConnected()
+            }
+
+            "authfail" -> {
+                val reason = json.optString("reason").ifEmpty { "认证失败" }
+                // 配对码过期时清掉配对标记，下一次会重新走配对
+                if (reason.contains("配对码")) authStore.paired = false
+                listener.onError(reason)
+                webSocket.close(4003, "auth failed")
+            }
+
+            "hello" -> {
+                udpPort = json.optInt("udp", 0)
+            }
+        }
+    }
+
+    /**
+     * UDP 端口。默认取 URL 里的端口（服务端让 TCP 与 UDP 共用同一个号），
+     * hello 到达后以服务端声明的为准 —— 端口回退时这两个才可能不同。
+     */
+    private var udpPort: Int = 0
+
+    override fun getUdpPort(): Int = udpPort
+
     override fun disconnect() {
         webSocket?.close(1000, "Normal Close")
         webSocket = null

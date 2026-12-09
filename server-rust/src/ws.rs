@@ -46,7 +46,6 @@ pub async fn handle_connection(
         .unwrap_or_else(|| "unknown".into());
     // adb reverse 转发进来的连接源地址就是回环，据此免认证
     let is_local = peer_addr.map(|a| a.ip().is_loopback()).unwrap_or(false);
-    eprintln!("[DEBUG] peer={peer} is_local={is_local}");
 
     let ws = match tokio_tungstenite::accept_async(stream).await {
         Ok(ws) => ws,

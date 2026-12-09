@@ -12,6 +12,7 @@ import android.content.Context
 import com.arium.axon.network.BluetoothClient
 import com.arium.axon.network.InputClient
 import com.arium.axon.network.UdpClient
+import com.arium.axon.network.WebSocketClient
 
 /**
  * 把 ControlRoot 接到真实的 InputClient。
@@ -29,10 +30,12 @@ fun ControlScreen(
     val context = LocalContext.current
     val isLocal = serverIp == "127.0.0.1" || serverIp == "localhost"
     val isBluetooth = client is BluetoothClient
-    val useUdp = !isLocal && !isBluetooth && serverIp.isNotEmpty()
+    // USB（回环）与蓝牙没有 UDP；其余情况端口与服务端实际监听的一致
+    val udpPort = if (client is WebSocketClient) client.getUdpPort() else 0
+    val useUdp = !isLocal && !isBluetooth && serverIp.isNotEmpty() && udpPort > 0
 
-    val udpClient = remember(serverIp, useUdp) {
-        if (useUdp) UdpClient(serverIp) else null
+    val udpClient = remember(serverIp, udpPort, useUdp) {
+        if (useUdp) UdpClient(serverIp, udpPort) else null
     }
     DisposableEffect(udpClient) {
         onDispose {

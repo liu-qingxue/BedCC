@@ -16,6 +16,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import android.content.res.Configuration
 import java.util.Locale
 import com.arium.axon.network.AppUpdater
+import com.arium.axon.network.AuthKeys
+import com.arium.axon.network.AuthStore
 import com.arium.axon.network.BluetoothClient
 import com.arium.axon.network.InputClient
 import com.arium.axon.network.WebSocketClient
@@ -55,6 +57,8 @@ private fun localeForLanguage(code: String): Locale = when (normalizeLanguageCod
 }
 
 class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionListener, BluetoothClient.ConnectionListener {
+    private lateinit var authKeys: AuthKeys
+    private lateinit var authStore: AuthStore
     private var webSocketClient: WebSocketClient? = null
     private var bluetoothClient: BluetoothClient? = null
     private var activeClient: InputClient? = null
@@ -73,7 +77,9 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        webSocketClient = WebSocketClient(this)
+        authKeys = AuthKeys(this)
+        authStore = AuthStore(this)
+        webSocketClient = WebSocketClient(this, authKeys, authStore)
         bluetoothClient = BluetoothClient(this)
         enableEdgeToEdge()
         setContent {
@@ -119,11 +125,12 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
                             }
                             AppScreen.Connect -> {
                                 ConnectScreen(
-                                    onConnect = { url ->
+                                    onConnect = { url, pairCode ->
                                         connectionError = ""
                                         activeClient = webSocketClient
-                                        webSocketClient?.connect(url)
+                                        webSocketClient?.connect(url, pairCode)
                                     },
+                                    authStore = authStore,
                                     onConnectBluetooth = { mac ->
                                         connectionError = ""
                                         activeClient = bluetoothClient
@@ -143,15 +150,8 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
                                     onQrDetected = { url ->
                                         currentScreen = AppScreen.Connect
                                         connectionError = ""
-                                        val wsUrl = try {
-                                            val uri = java.net.URI(url)
-                                            val query = if (uri.rawQuery != null) "?${uri.rawQuery}" else ""
-                                            "ws://${uri.host}:${uri.port}/ws$query"
-                                        } catch (e: Exception) {
-                                            url.replace("http://", "ws://").replace("/?", "/ws?").replace("http://", "ws://")
-                                        }
                                         activeClient = webSocketClient
-                                        webSocketClient?.connect(wsUrl)
+                                        connectFromQr(url)
                                     },
                                     onBack = {
                                         currentScreen = AppScreen.Connect
@@ -175,6 +175,36 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
             }
         }
     }
+    /**
+     * 解析二维码内容并直接发起连接。
+     *
+     * 支持 axon://IP:端口?udp=&code=&pk= 与本项目早期的 http:// 形式。
+     * pk 是电脑公钥，必须存下来 —— 之后每次连接都靠它识别对面是否被冒充。
+     */
+    private fun connectFromQr(raw: String) {
+        try {
+            val uri = java.net.URI(raw)
+            val host = uri.host ?: throw IllegalArgumentException("缺少主机")
+            val port = if (uri.port > 0) uri.port else 6969
+            val params = uri.rawQuery
+                ?.split("&")
+                ?.mapNotNull {
+                    val idx = it.indexOf('=')
+                    if (idx <= 0) null else it.substring(0, idx) to it.substring(idx + 1)
+                }
+                ?.toMap()
+                ?: emptyMap()
+
+            params["pk"]?.takeIf { it.isNotEmpty() }?.let { authStore.hostKey = it }
+            authStore.lastAddress = "$host:$port"
+
+            webSocketClient?.connect("ws://$host:$port/ws", params["code"])
+        } catch (e: Exception) {
+            connectionError = "二维码格式不正确：${e.message}"
+            currentScreen = AppScreen.Connect
+        }
+    }
+
     override fun onConnected() {
         runOnUiThread {
             currentScreen = AppScreen.Control

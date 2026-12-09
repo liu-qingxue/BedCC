@@ -20,4 +20,7 @@ interface InputClient {
 
     fun disconnect()
     fun getServerIp(): String
+
+    /** 服务端告知的 UDP 端口；0 表示该连接方式不带 UDP（蓝牙 / USB） */
+    fun getUdpPort(): Int
 }

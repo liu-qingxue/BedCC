@@ -57,22 +57,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.arium.axon.R
-private const val PREFS_NAME = "axon_prefs"
-private const val KEY_LAST_IP = "last_ip"
-private const val KEY_LAST_TOKEN = "last_token"
-private fun saveCredentials(context: Context, ip: String, token: String) {
-    context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-        .putString(KEY_LAST_IP, ip)
-        .putString(KEY_LAST_TOKEN, token)
-        .apply()
-}
-private fun loadCredentials(context: Context): Pair<String, String> {
-    val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-    return Pair(
-        prefs.getString(KEY_LAST_IP, "192.168.1.100") ?: "192.168.1.100",
-        prefs.getString(KEY_LAST_TOKEN, "") ?: ""
-    )
-}
 enum class ConnectionMode {
     WiFi, USB, Bluetooth
 }
@@ -90,17 +74,19 @@ private val ErrorColor   = Color(0xFFEF4444)
 private val SuccessColor = Color(0xFF10B981)
 @Composable
 fun ConnectScreen(
-    onConnect: (String) -> Unit,
-    onConnectBluetooth: (String) -> Unit,
+    onConnect: (String, String?) -> Unit,
+    authStore: com.arium.axon.network.AuthStore,
+    onConnectBluetooth: (String) -> Unit = {},
     onScanQr: () -> Unit,
     onBack: () -> Unit,
     errorMessage: String
 ) {
+    // 蓝牙分支已从 tab 隐藏，但其代码仍引用 context
     val context = LocalContext.current
-    val (savedIp, savedToken) = remember { loadCredentials(context) }
     var mode by remember { mutableStateOf(ConnectionMode.WiFi) }
-    var ipInput by remember { mutableStateOf(savedIp) }
-    var tokenInput by remember { mutableStateOf(savedToken) }
+    // 地址整串记住（含端口），配对码不落盘：它一次性有效，存下来反而会误导
+    var ipInput by remember { mutableStateOf(authStore.lastAddress) }
+    var tokenInput by remember { mutableStateOf("") }
     var btMac by remember { mutableStateOf("") }
     val bluetoothAdapter = remember { BluetoothAdapter.getDefaultAdapter() }
     var bluetoothPermissionGranted by remember {
@@ -202,7 +188,7 @@ fun ConnectScreen(
                     .padding(6.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                listOf(ConnectionMode.WiFi, ConnectionMode.USB, ConnectionMode.Bluetooth).forEach { m ->
+                listOf(ConnectionMode.WiFi, ConnectionMode.USB).forEach { m ->
                     val selected = mode == m
                     val modeLabel = when (m) {
                         ConnectionMode.WiFi -> stringResource(id = R.string.mode_wifi)
@@ -321,13 +307,15 @@ fun ConnectScreen(
                             Spacer(modifier = Modifier.height(24.dp))
                             Button(
                                 onClick = {
-                                    val cleanIp = ipInput.trim()
-                                    val cleanToken = tokenInput.trim()
-                                    val host = if (cleanIp.contains(":")) cleanIp else "$cleanIp:6969"
-                                    val tokenParam = if (cleanToken.isNotEmpty()) "?token=$cleanToken" else ""
-                                    val targetUrl = "ws://$host/ws$tokenParam"
-                                    saveCredentials(context, cleanIp, cleanToken)
-                                    onConnect(targetUrl)
+                                    // 只填 IP 时补齐默认端口；写了 IP:端口 则原样使用
+                                    val clean = ipInput.trim()
+                                    if (clean.isEmpty()) return@Button
+                                    val host = if (clean.contains(":")) clean else "$clean:6969"
+                                    authStore.lastAddress = host
+                                    onConnect(
+                                        "ws://$host/ws",
+                                        tokenInput.trim().ifEmpty { null }
+                                    )
                                 },
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -400,7 +388,7 @@ fun ConnectScreen(
                                 lineHeight = 18.sp
                             )
                             Button(
-                                onClick = { onConnect("ws://127.0.0.1:6969/ws") },
+                                onClick = { onConnect("ws://127.0.0.1:6969/ws", null) },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(56.dp),
