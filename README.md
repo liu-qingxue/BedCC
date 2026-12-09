@@ -1,12 +1,16 @@
-# BedCC
+<div align="center">
 
-**Turn your phone into a wireless keyboard and mouse for your PC — from bed, from the couch, from across the room.**
+<h1>Bed Computer Control</h1>
+
+**Turn your phone into a wireless keyboard and mouse for your PC.**
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Rust](https://img.shields.io/badge/Rust-1.75+-000000?logo=rust)](https://www.rust-lang.org/)
 [![Android](https://img.shields.io/badge/Android-Kotlin-3DDC84?logo=android&logoColor=white)](https://developer.android.com/)
 
-*Read this in other languages: [中文](docs/README.zh.md) · [Español](docs/README.es.md)*
+*Read this in other languages: [中文](docs/README.zh.md)*
+
+</div>
 
 ---
 
@@ -15,6 +19,8 @@
 A phone app and a desktop server. The app sends **input events** — key down, key up, mouse move — and the server injects them into your computer as if they came from real hardware.
 
 There is no screen streaming, no remote desktop, no character mapping. The app never decides what `Shift+2` produces; it just reports that Shift is held and `2` was pressed. The desktop figures out the rest. That is what makes it feel native.
+
+> **BedCC** is short for **Bed Computer Control** — the binary and config directory still use that name.
 
 ## Features
 

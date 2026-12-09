@@ -1,12 +1,16 @@
-# BedCC
+<div align="center">
 
-**把手机变成电脑的无线键鼠 —— 躺在床上，窝在沙发上。**
+<h1>Bed Computer Control</h1>
+
+**把手机变成电脑的无线键盘和鼠标。**
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Rust](https://img.shields.io/badge/Rust-1.75+-000000?logo=rust)](https://www.rust-lang.org/)
 [![Android](https://img.shields.io/badge/Android-Kotlin-3DDC84?logo=android&logoColor=white)](https://developer.android.com/)
 
-*其他语言：[English](../README.md) · [Español](README.es.md)*
+*其他语言：[English](../README.md)*
+
+</div>
 
 ---
 
@@ -15,6 +19,8 @@
 一个手机 App 加一个电脑端服务端。App 发送**输入事件** —— 按键按下、按键抬起、鼠标移动 —— 服务端把它们像真实硬件一样注入到你的电脑里。
 
 没有屏幕串流，没有远程桌面，没有字符映射。App 从不决定 `Shift+2` 该打出什么，它只报告「Shift 按着」和「2 被按了一下」，剩下的交给电脑自己算。这正是它手感原生的原因。
+
+> **BedCC** 是 **Bed Computer Control** 的缩写 —— 可执行文件与配置目录仍沿用这个名字。
 
 ## 特性
 
