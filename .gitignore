@@ -39,6 +39,9 @@ build/
 *.rej
 server/axon-server
 
+# Rust 编译产物
+server-rust/target/
+
 # Python 缓存
 __pycache__/
 *.pyc

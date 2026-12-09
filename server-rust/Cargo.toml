@@ -13,5 +13,10 @@ tokio-tungstenite = "0.24"
 futures-util = "0.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+toml = "0.8"
+if-addrs = "0.13"
+ratatui = "0.29"
+crossterm = "0.28"
+ed25519-dalek = { version = "2", features = ["rand_core"] }
+rand_core = { version = "0.6", features = ["getrandom"] }
 qrcode = "0.14"
-local-ip-address = "0.6"
