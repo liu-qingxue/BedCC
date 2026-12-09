@@ -6,9 +6,11 @@
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-    <!-- REQUEST_INSTALL_PACKAGES is debug-only (see
-         src/debug/AndroidManifest.xml): Google Play forbids it for
-         self-updating apps, so release builds must not declare it. -->
+    <!-- 侧载分发：自更新由本应用拉起系统安装器。
+         原本它只在 src/debug/AndroidManifest.xml 里，因为上游的 release 版
+         是发给 Google Play 的（Play 禁止自更新）。本项目只做侧载，所以两个
+         构建类型都需要。 -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application

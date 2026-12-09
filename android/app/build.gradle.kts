@@ -11,8 +11,8 @@ android {
         applicationId = "com.arium.axon"
         minSdk = 33 // Ed25519 由系统从 API 33 起提供，无需引入 BouncyCastle
         targetSdk = 36
-        versionCode = 15
-        versionName = "0.2.3"
+        versionCode = 16
+        versionName = "0.2.4"
     }
 
     // All debug APKs (local builds and CI) are signed with the same
@@ -46,11 +46,16 @@ android {
             buildConfigField("boolean", "SELF_UPDATE_ENABLED", "true")
         }
         release {
-            isMinifyEnabled = false
+            // 不由 Gradle 签名：签名移到发布脚本里用 apksigner 完成，
+            // 好处是私钥密码不落盘、只在签名那一刻输入。
+            // 因此这里产出的是 app-release-unsigned.apk。
+            //
+            // 混淆 + 资源压缩：debug 的 61MB 大部分是未优化字节码与调试符号
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Play build: Google Play forbids self-updates
-            // (REQUEST_INSTALL_PACKAGES), so the in-app updater is off.
-            buildConfigField("boolean", "SELF_UPDATE_ENABLED", "false")
+            // 侧载分发，自更新保留（Play 规则不适用）
+            buildConfigField("boolean", "SELF_UPDATE_ENABLED", "true")
         }
     }
     compileOptions {
