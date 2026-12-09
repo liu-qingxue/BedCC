@@ -19,11 +19,10 @@ mod udp;
 mod ws;
 
 use std::sync::atomic::AtomicUsize;
-use std::sync::{Arc, Mutex as StdMutex};
+use std::sync::{Arc, Mutex};
 
 use tokio::net::{TcpListener, UdpSocket};
 use tokio::sync::mpsc::unbounded_channel;
-use tokio::sync::Mutex;
 
 use session::SharedInjector;
 use tui::{App, Mode, UiHandle};
@@ -67,13 +66,15 @@ async fn main() {
         }
     };
 
-    let auth = Arc::new(StdMutex::new(pairing::Auth::load(opts.code.clone())));
+    let auth = Arc::new(Mutex::new(pairing::Auth::load(opts.code.clone())));
     let identity = Arc::new(identity::Identity::load_or_create());
     let hostkey_hex = identity.public_hex();
 
     let (tx, rx) = unbounded_channel();
     let ui = UiHandle::new(tx);
-    let injector: SharedInjector = Arc::new(Mutex::new(inject::create(Mode::DryRun, ui.clone())));
+    // 默认真实注入；--dry-run 用于只看事件不碰系统
+    let start_mode = if opts.dry_run { Mode::DryRun } else { Mode::Inject };
+    let injector: SharedInjector = Arc::new(Mutex::new(inject::create(start_mode, ui.clone())));
 
     let clients = Arc::new(AtomicUsize::new(0));
     tokio::spawn(accept_loop(
@@ -130,13 +131,15 @@ async fn main() {
     }
 
     let app = App::new(
-        Mode::DryRun,
+        start_mode,
         port,
         ip,
         chosen.iface.clone(),
         candidates,
         auth.clone(),
         hostkey_hex,
+        injector.clone(),
+        ui.clone(),
     );
     tui::run(app, rx).await;
 }
@@ -185,7 +188,7 @@ async fn accept_loop(
     ui: UiHandle,
     udp_port: u16,
     clients: Arc<AtomicUsize>,
-    auth: Arc<StdMutex<pairing::Auth>>,
+    auth: Arc<Mutex<pairing::Auth>>,
     identity: Arc<identity::Identity>,
 ) {
     loop {
@@ -210,11 +213,13 @@ async fn accept_loop(
 struct Options {
     port: u16,
     code: Option<String>,
+    dry_run: bool,
 }
 
 fn parse_args() -> Options {
     let mut port = DEFAULT_PORT;
     let mut code = None;
+    let mut dry_run = false;
     let mut args = std::env::args().skip(1);
 
     while let Some(arg) = args.next() {
@@ -235,6 +240,7 @@ fn parse_args() -> Options {
                     std::process::exit(2);
                 }
             },
+            "--dry-run" => dry_run = true,
             "-h" | "--help" => {
                 print_help();
                 std::process::exit(0);
@@ -251,7 +257,11 @@ fn parse_args() -> Options {
         }
     }
 
-    Options { port, code }
+    Options {
+        port,
+        code,
+        dry_run,
+    }
 }
 
 fn print_help() {
@@ -262,9 +272,10 @@ fn print_help() {
     println!("选项:");
     println!("  -p, --port <端口>   TCP 与 UDP 共用端口，默认 {DEFAULT_PORT}（被占用时自动向后找）");
     println!("      --code <配对码>  固定配对码，仅供调试；不指定则每次启动随机");
+    println!("      --dry-run        只在界面显示事件，不注入系统（排查问题用）");
     println!("  -h, --help          显示本帮助");
     println!("  -V, --version       显示版本");
     println!();
     println!("界面快捷键: G 切换模式  N 选择网卡  C 清屏  Q 退出");
-    println!("当前为 DryRun 模式：事件只显示在界面上，不注入到系统。");
+    println!("默认真实注入到系统；加 --dry-run 可只看事件不注入。");
 }

@@ -51,6 +51,11 @@ fn lookup(name: &str) -> Option<u16> {
     KEYS.iter().find(|(n, _)| *n == name).map(|(_, c)| *c)
 }
 
+/// 注册 uinput 设备时需要把所有可能用到的键码一次性报给内核。
+pub fn all_keycodes() -> impl Iterator<Item = u16> {
+    KEYS.iter().map(|(_, c)| *c)
+}
+
 /// 日志用：把键码还原成人类可读的名字。
 pub fn name_of(code: u16) -> Option<&'static str> {
     KEYS.iter().find(|(_, c)| *c == code).map(|(n, _)| *n)
