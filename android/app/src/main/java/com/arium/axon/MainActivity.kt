@@ -392,6 +392,21 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
             currentScreen = AppScreen.Connect
         }
     }
+
+    /**
+     * 两端版本不一致：不断开，只提醒该更新哪一边。
+     * 总是提示版本较低的那一方去更新。
+     */
+    override fun onVersionMismatch(serverVersion: String, serverIsNewer: Boolean) {
+        runOnUiThread {
+            val text = if (serverIsNewer) {
+                getString(R.string.version_server_newer, serverVersion)
+            } else {
+                getString(R.string.version_app_newer, serverVersion)
+            }
+            android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
     override fun onError(message: String) {
         runOnUiThread {
             // 扫描期间失败是预期内的：换个端口继续，不要弹错误

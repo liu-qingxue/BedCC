@@ -216,6 +216,10 @@ fun StartScreen(
             }
             PendingInstallResult.Installed, PendingInstallResult.None -> Unit
         }
+        // 设置里关掉后完全跳过网络检查，尊重用户的「不要联网」意图
+        val settings = SettingsStore(context)
+        if (!settings.checkUpdates) return@LaunchedEffect
+
         when (val result = updater.checkForUpdate()) {
             is UpdateCheckResult.UpdateAvailable -> {
                 // Do not clobber the retry offer above with a fresh
@@ -228,8 +232,16 @@ fun StartScreen(
                     )
                 }
             }
-            // UpToDate / CheckFailed: silent on the automatic check.
-            UpdateCheckResult.UpToDate, UpdateCheckResult.CheckFailed -> Unit
+            // 已是最新版：自动检查时静默，用户没主动问就不打扰
+            UpdateCheckResult.UpToDate -> Unit
+            // 自动检查失败：用浮一行的轻提示，不弹窗拦操作。
+            // 离线、GitHub 不可达、限流都走这里，频率可能不低，
+            // 但比「完全无反馈」好 —— 否则用户分不清是「已最新」还是「没查成」
+            UpdateCheckResult.CheckFailed -> android.widget.Toast.makeText(
+                context,
+                R.string.update_check_failed_auto,
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
         }
     }
 

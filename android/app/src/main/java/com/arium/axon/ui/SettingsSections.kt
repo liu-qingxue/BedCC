@@ -39,6 +39,8 @@ internal fun LeftColumn(
     onServerPortChange: (Int) -> Unit,
     autoConnect: Boolean,
     onAutoConnectChange: (Boolean) -> Unit,
+    checkUpdates: Boolean,
+    onCheckUpdatesChange: (Boolean) -> Unit,
 ) {
     SettingsCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -152,6 +154,19 @@ internal fun LeftColumn(
             }
             Spacer(Modifier.width(10.dp))
             Switch(checked = autoConnect, onCheckedChange = onAutoConnectChange)
+        }
+    }
+
+    Spacer(Modifier.height(10.dp))
+
+    SettingsCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = stringResource(R.string.settings_check_updates), color = UiText, fontSize = 13.sp)
+                SettingsHint(stringResource(R.string.settings_check_updates_hint))
+            }
+            Spacer(Modifier.width(10.dp))
+            Switch(checked = checkUpdates, onCheckedChange = onCheckUpdatesChange)
         }
     }
 }

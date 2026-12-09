@@ -1,4 +1,6 @@
 package com.arium.axon.network
+
+import com.arium.axon.BuildConfig
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.WebSocket
@@ -32,6 +34,14 @@ class WebSocketClient(
         fun onConnected()
         fun onDisconnected()
         fun onError(message: String)
+
+        /**
+         * 两端版本不一致。不中断连接，只是提醒用户。
+         *
+         * @param serverIsNewer true 表示服务端更新，该更新电脑端；
+         *                      false 表示本机更新，该更新手机 App
+         */
+        fun onVersionMismatch(serverVersion: String, serverIsNewer: Boolean) {}
     }
     /**
      * @param pairCode 配对码；已配对设备传 null 走挑战应答
@@ -109,6 +119,8 @@ class WebSocketClient(
                 }
                 payload.put("pubkey", authKeys.publicHex)
                 payload.put("nonce", pendingNonce)
+                // 带上本机版本，供服务端对比两端是否一致
+                payload.put("version", BuildConfig.VERSION_NAME)
                 webSocket.send(payload.toString())
             }
 
@@ -136,11 +148,24 @@ class WebSocketClient(
                 // Wi-Fi 走 authok → hello，USB 免鉴权直接 hello。
                 // 把「已连接」挂在这里，两条路径才都能进控制页。
                 if (json.optString("app") != "bedcc") {
-                    listener.onError("对面不是 Axon 服务端")
-                    webSocket.close(4004, "not axon")
+                    listener.onError("对面不是 BedCC 服务端")
+                    webSocket.close(4004, "not bedcc")
                     return
                 }
                 udpPort = json.optInt("udp", 0)
+
+                // 版本不一致不断开，只提示该更新哪一边（总是低的那一边）
+                val serverVersion = json.optString("version")
+                if (serverVersion.isNotEmpty()) {
+                    compareSemver(serverVersion, BuildConfig.VERSION_NAME)?.let { cmp ->
+                        if (cmp > 0) {
+                            listener.onVersionMismatch(serverVersion, serverIsNewer = true)
+                        } else if (cmp < 0) {
+                            listener.onVersionMismatch(serverVersion, serverIsNewer = false)
+                        }
+                    }
+                }
+
                 listener.onConnected()
             }
         }

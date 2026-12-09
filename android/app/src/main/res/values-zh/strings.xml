@@ -48,9 +48,9 @@
     <string name="right_click">右键点击</string>
     <string name="guide_title">连接指南</string>
     <string name="guide_wifi_title">Wi-Fi 连接</string>
-    <string name="guide_wifi_step">1. 把手机和电脑连到同一个 Wi-Fi 网络。\n2. 在电脑上运行 Axon 服务端，终端会显示配对码和二维码。\n3. 在 App 里扫描该二维码；或手动输入「电脑地址:端口」与配对码。\n4. 配对只需一次，此后本机会用自己的密钥证明身份，自动连接。</string>
+    <string name="guide_wifi_step">1. 把手机和电脑连到同一个 Wi-Fi 网络。\n2. 在电脑上运行 BedCC 服务端，终端会显示配对码和二维码。\n3. 在 App 里扫描该二维码；或手动输入「电脑地址:端口」与配对码。\n4. 配对只需一次，此后本机会用自己的密钥证明身份，自动连接。</string>
     <string name="guide_usb_title">USB 连接 (ADB)</string>
-    <string name="guide_usb_step">1. 用 USB 线把手机连到电脑。\n2. 在手机开发者选项里开启「USB 调试」。\n3. 启动 Axon 服务端，它会自动建立 adb reverse 转发。\n4. 在 App 里选择 USB 模式并连接。App 连的是 127.0.0.1，因此端口必须与终端显示的一致。\n\n说明：USB 连接免配对码 —— 能插上线本身就意味着物理授权。\n\n若连接失败，多半是转发隧道断了：在终端按 R 重建。App 会沿用上次 Wi-Fi 记录里的端口。</string>
+    <string name="guide_usb_step">1. 用 USB 线把手机连到电脑。\n2. 在手机开发者选项里开启「USB 调试」。\n3. 启动 BedCC 服务端，它会自动建立 adb reverse 转发。\n4. 在 App 里选择 USB 模式并连接。App 连的是 127.0.0.1，因此端口必须与终端显示的一致。\n\n说明：USB 连接免配对码 —— 能插上线本身就意味着物理授权。\n\n若连接失败，多半是转发隧道断了：在终端按 R 重建。App 会沿用上次 Wi-Fi 记录里的端口。</string>
     <string name="license_title">许可证与条款</string>
     <string name="license_software_title">软件许可证</string>
     <string name="license_software_desc">GNU 通用公共许可证第三版（GPL-3.0-only）。
@@ -90,7 +90,7 @@
     <string name="update_check">检查更新</string>
     <string name="update_checking">正在检查更新…</string>
     <string name="update_up_to_date">已是最新版本</string>
-    <string name="update_up_to_date_message">您已安装最新版本的 Axon。</string>
+    <string name="update_up_to_date_message">您已安装最新版本的 BedCC。</string>
     <string name="update_check_failed">无法检查更新</string>
     <string name="update_check_failed_message">请检查网络连接，然后重试。</string>
     <string name="update_download_failed">下载失败</string>
@@ -98,7 +98,7 @@
     <string name="update_retry">重试</string>
     <string name="update_install">安装</string>
     <string name="update_install_permission_title">需要安装权限</string>
-    <string name="update_install_permission_message">请在系统设置中允许 Axon 安装应用，然后点击“安装”。</string>
+    <string name="update_install_permission_message">请在系统设置中允许 BedCC 安装应用，然后点击“安装”。</string>
     <string name="update_open_settings">打开设置</string>
     <string name="update_download_failed_size_message">下载不完整或已损坏，请重新下载。</string>
     <string name="update_download_failed_unverifiable_message">无法验证下载，请重新下载。</string>
@@ -135,7 +135,7 @@
     <string name="settings_back_ask">每次询问</string>
     <string name="settings_back_hint">在鼠标 / 键盘页按手机返回键时的动作</string>
     <!-- 退出弹窗 -->
-    <string name="exit_title">退出 Axon</string>
+    <string name="exit_title">退出 BedCC</string>
     <string name="exit_message">选择如何处理当前会话，可在设置里固定这个选择</string>
     <string name="exit_background">退到后台</string>
     <string name="exit_quit">断开并退出</string>
@@ -159,4 +159,9 @@
     <string name="action_ok">确定</string>
     <string name="tagline">躺在床上操控电脑</string>
     <string name="connecting">正在连接…</string>
+    <string name="version_server_newer">电脑端版本较新（v%1$s），建议更新电脑端程序。</string>
+    <string name="version_app_newer">手机 App 版本低于电脑端（v%1$s），建议更新手机 App。</string>
+    <string name="settings_check_updates">启动时检查更新</string>
+    <string name="settings_check_updates_hint">启动时向 GitHub 查询一次。关掉则完全不联网检查。</string>
+    <string name="update_check_failed_auto">无法检查更新</string>
 </resources>
