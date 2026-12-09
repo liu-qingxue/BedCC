@@ -151,29 +151,48 @@ KEY_ALIAS="${BEDCC_KEY_ALIAS:-bedcc}"
 APKSIGNER=$(ls -1 "${ANDROID_HOME:-$HOME/Android/Sdk}"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
 [ -n "$APKSIGNER" ] || die "找不到 apksigner，检查 Android SDK 的 build-tools"
 
-say "签名 APK（会提示输入密钥密码，输错可重试）"
+say "签名 APK"
 UNSIGNED_APK="$ROOT/android/app/build/outputs/apk/release/app-release-unsigned.apk"
 [ -f "$UNSIGNED_APK" ] || die "找不到未签名 APK：$UNSIGNED_APK"
 
+# 密码通过 stdin 输给 apksigner，不走它的英文交互界面：
+# 这样提示语可控、且失败时不会泼一屏 Java 堆栈。
+ERRLOG=$(mktemp)
 signed=0
 for attempt in 1 2 3; do
-    # 清掉上一次失败可能留下的半成品
     rm -f "$DIST/bedcc-android.apk"
 
-    if "$APKSIGNER" sign \
+    printf '  密钥密码（输入不显示）：'
+    IFS= read -rs ks_pass
+    echo
+
+    if printf '%s\n' "$ks_pass" | "$APKSIGNER" sign \
             --ks "$KEYSTORE" \
             --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass stdin \
             --out "$DIST/bedcc-android.apk" \
-            "$UNSIGNED_APK" 2>&1; then
+            "$UNSIGNED_APK" >/dev/null 2>"$ERRLOG"; then
+        unset ks_pass
         signed=1
         break
     fi
+    unset ks_pass
 
-    if [ "$attempt" -lt 3 ]; then
-        echo "  签名失败，再试一次（$attempt/3）"
-    fi
+    # 只转述关键原因，不把整个堆栈倒给用户
+    reason=$(grep -m1 -iE "password was incorrect|bad padding|not found|no key|invalid" "$ERRLOG" \
+             || grep -m1 -E "^(java\.|Caused by)" "$ERRLOG" \
+             || echo "未知错误")
+    case "$reason" in
+        *password*|*padding*) echo "  密码不对。" ;;
+        *not\ found*|*no\ key*) echo "  找不到别名 $KEY_ALIAS，检查密钥文件是否正确。" ;;
+        *) echo "  签名失败：$reason" ;;
+    esac
+
+    [ "$attempt" -lt 3 ] && echo "  再试一次（$attempt/3）…"
 done
-[ "$signed" -eq 1 ] || die "签名连续失败 3 次，已放弃。\n密钥：$KEYSTORE\n别名：$KEY_ALIAS"
+rm -f "$ERRLOG"
+
+[ "$signed" -eq 1 ] || die "签名连续失败，已放弃。\n密钥：$KEYSTORE\n别名：$KEY_ALIAS"
 
 # 确认签名真的上去了，免得发一个装不上的包出去
 "$APKSIGNER" verify --print-certs "$DIST/bedcc-android.apk" | head -2
