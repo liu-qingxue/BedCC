@@ -85,7 +85,7 @@ fn draw_status(f: &mut Frame, app: &App, area: Rect) {
         .borders(Borders::ALL)
         .border_style(Style::default().fg(Color::DarkGray))
         .title(Span::styled(
-            " AXON SERVER ",
+            " BEDCC SERVER ",
             Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD),
         ));
 
@@ -136,7 +136,7 @@ fn draw_qr(f: &mut Frame, app: &App, area: Rect) {
     // 手机扫码后把地址、UDP 端口和配对码一起带走
     // pk 是电脑公钥：手机存下它，之后每次连接都核对，中继无法冒充
     let url = format!(
-        "axon://{}:{}?udp={}&code={}&pk={}",
+        "bedcc://{}:{}?udp={}&code={}&pk={}",
         app.ip, app.port, app.port, code, app.hostkey
     );
 
