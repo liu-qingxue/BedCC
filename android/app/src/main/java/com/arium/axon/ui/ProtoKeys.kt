@@ -44,13 +44,16 @@ internal enum class KeyKind { Normal, Modifier, Action, Accent, Empty }
 internal data class KeySpec(
     val label: String,
     val alt: String? = null,
+    val send: String = label,
     val kind: KeyKind = KeyKind.Normal,
     val weight: Float = 1f,
+    /** 纯前端交互按钮（设置 / 拖动锁定）：不向后端发任何事件 */
+    val local: Boolean = false,
 )
 
 // ============ 行 1：Esc + F1~F12 + PrtSc ============
 private val RowFunction = listOf(
-    KeySpec("Esc", kind = KeyKind.Action),
+    KeySpec("Esc", send = "Escape", kind = KeyKind.Action),
     KeySpec("F1", kind = KeyKind.Action),
     KeySpec("F2", kind = KeyKind.Action),
     KeySpec("F3", kind = KeyKind.Action),
@@ -63,12 +66,11 @@ private val RowFunction = listOf(
     KeySpec("F10", kind = KeyKind.Action),
     KeySpec("F11", kind = KeyKind.Action),
     KeySpec("F12", kind = KeyKind.Action),
-    KeySpec("PrtSc", kind = KeyKind.Action),
 )
 
 // ============ 行 2：` ~ + 数字 + 符号 + 退格 ============
 private val RowNumber = listOf(
-    KeySpec("`", "~"),
+    KeySpec("`", "~", send = "Grave"),
     KeySpec("1", "!"),
     KeySpec("2", "@"),
     KeySpec("3", "#"),
@@ -79,9 +81,9 @@ private val RowNumber = listOf(
     KeySpec("8", "*"),
     KeySpec("9", "("),
     KeySpec("0", ")"),
-    KeySpec("-", "_"),
-    KeySpec("=", "+"),
-    KeySpec("⌫", kind = KeyKind.Action, weight = 1.4f),
+    KeySpec("-", "_", send = "Minus"),
+    KeySpec("=", "+", send = "Equal"),
+    KeySpec("⌫", send = "BackSpace", kind = KeyKind.Action, weight = 1.4f),
 )
 
 // ============ 行 3：Tab + QWERTY ============
@@ -90,43 +92,43 @@ private val RowQ = listOf(
     KeySpec("q", "Q"), KeySpec("w", "W"), KeySpec("e", "E"), KeySpec("r", "R"),
     KeySpec("t", "T"), KeySpec("y", "Y"), KeySpec("u", "U"), KeySpec("i", "I"),
     KeySpec("o", "O"), KeySpec("p", "P"),
-    KeySpec("[", "{"),
-    KeySpec("]", "}"),
-    KeySpec("\\", "|"),
+    KeySpec("[", "{", send = "BracketLeft"),
+    KeySpec("]", "}", send = "BracketRight"),
+    KeySpec("\\", "|", send = "Backslash"),
 )
 
 // ============ 行 4：CapsLock + ASDF ============
 private val RowA = listOf(
-    KeySpec("CAP", kind = KeyKind.Modifier, weight = 1.7f),
+    KeySpec("CAP", send = "CapsLock", kind = KeyKind.Action, weight = 1.7f),
     KeySpec("a", "A"), KeySpec("s", "S"), KeySpec("d", "D"), KeySpec("f", "F"),
     KeySpec("g", "G"), KeySpec("h", "H"), KeySpec("j", "J"), KeySpec("k", "K"),
     KeySpec("l", "L"),
-    KeySpec(";", ":"),
-    KeySpec("'", "\""),
-    KeySpec("Enter", kind = KeyKind.Accent, weight = 1.9f),
+    KeySpec(";", ":", send = "Semicolon"),
+    KeySpec("'", "\"", send = "Apostrophe"),
+    KeySpec("Enter", send = "Return", kind = KeyKind.Accent, weight = 1.9f),
 )
 
 // ============ 行 5：左 Shift + ZXCV ============
 private val RowZ = listOf(
-    KeySpec("Shift", kind = KeyKind.Modifier, weight = 1.9f),
+    KeySpec("Shift", send = "Shift_L", kind = KeyKind.Modifier, weight = 1.9f),
     KeySpec("z", "Z"), KeySpec("x", "X"), KeySpec("c", "C"), KeySpec("v", "V"),
     KeySpec("b", "B"), KeySpec("n", "N"), KeySpec("m", "M"),
-    KeySpec(",", "<"),
-    KeySpec(".", ">"),
-    KeySpec("/", "?"),
+    KeySpec(",", "<", send = "Comma"),
+    KeySpec(".", ">", send = "Dot"),
+    KeySpec("/", "?", send = "Slash"),
 )
 
-// ============ 顶部操作条：Ctrl | Win | ⇄切换 | ⚙ | Alt ============
+// ============ 顶部操作条：Ctrl | Win | →切换 | ⚙ | Alt ============
 // 修饰键靠两侧边缘，拇指自然落点，中间是模式切换
-internal val TopCtrl = KeySpec("Ctrl", kind = KeyKind.Modifier, weight = 1.5f)
-internal val TopShift = KeySpec("Shift", kind = KeyKind.Modifier, weight = 1.2f)
-internal val TopWin = KeySpec("Win", kind = KeyKind.Modifier, weight = 1.2f)
-internal val TopSettings = KeySpec("⚙", kind = KeyKind.Action, weight = 1.2f)
-internal val TopAlt = KeySpec("Alt", kind = KeyKind.Modifier, weight = 1.5f)
+internal val TopCtrl = KeySpec("Ctrl", send = "Control_L", kind = KeyKind.Modifier, weight = 1.5f)
+internal val TopShift = KeySpec("Shift", send = "Shift_L", kind = KeyKind.Modifier, weight = 1.2f)
+internal val TopWin = KeySpec("Win", send = "Super_L", kind = KeyKind.Modifier, weight = 1.2f)
+internal val TopSettings = KeySpec("⚙", kind = KeyKind.Action, weight = 1.2f, local = true)
+internal val TopAlt = KeySpec("Alt", send = "Alt_L", kind = KeyKind.Modifier, weight = 1.5f)
 /** 鼠标页：中键点击（浏览器开新标签 / 关标签 / 自动滚动） */
 internal val TopMid = KeySpec("中键", kind = KeyKind.Action, weight = 1.2f)
 /** 拖动锁定：点亮后触摸板的滑动变成按住左键拖拽 */
-internal val TopDrag = KeySpec("拖动", kind = KeyKind.Action, weight = 1.2f)
+internal val TopDrag = KeySpec("拖动", kind = KeyKind.Action, weight = 1.2f, local = true)
 
 internal val KeyboardRows: List<Pair<List<KeySpec>, Float>> = listOf(
     RowFunction to 0.82f,
@@ -140,14 +142,30 @@ internal val KeyboardRows: List<Pair<List<KeySpec>, Float>> = listOf(
 // 方向键上提一行，腾出的位置给空格
 internal val EmptyKey = KeySpec("", kind = KeyKind.Empty)
 internal val FunctionColumn: List<List<KeySpec>> = listOf(
-    listOf(KeySpec("Ins", kind = KeyKind.Action), KeySpec("Home", kind = KeyKind.Action), KeySpec("PgUp", kind = KeyKind.Action)),
-    listOf(KeySpec("Del", kind = KeyKind.Action), KeySpec("End", kind = KeyKind.Action), KeySpec("PgDn", kind = KeyKind.Action)),
-    listOf(KeySpec("PrtSc", kind = KeyKind.Action), KeySpec("↑", kind = KeyKind.Modifier), KeySpec("␣", kind = KeyKind.Normal)),
-    listOf(KeySpec("←", kind = KeyKind.Modifier), KeySpec("↓", kind = KeyKind.Modifier), KeySpec("→", kind = KeyKind.Modifier)),
+    listOf(
+        KeySpec("Ins", send = "Insert", kind = KeyKind.Action),
+        KeySpec("Home", kind = KeyKind.Action),
+        KeySpec("PgUp", send = "Prior", kind = KeyKind.Action),
+    ),
+    listOf(
+        KeySpec("Del", send = "Delete", kind = KeyKind.Action),
+        KeySpec("End", kind = KeyKind.Action),
+        KeySpec("PgDn", send = "Next", kind = KeyKind.Action),
+    ),
+    listOf(
+        KeySpec("PrtSc", send = "Print", kind = KeyKind.Action),
+        KeySpec("↑", send = "Up", kind = KeyKind.Modifier),
+        KeySpec("␣", send = "space", kind = KeyKind.Action),
+    ),
+    listOf(
+        KeySpec("←", send = "Left", kind = KeyKind.Modifier),
+        KeySpec("↓", send = "Down", kind = KeyKind.Modifier),
+        KeySpec("→", send = "Right", kind = KeyKind.Modifier),
+    ),
 )
 
 internal fun isModifierKey(spec: KeySpec): Boolean = when (spec.label) {
-    "Shift", "Ctrl", "Alt", "Win", "CAP" -> true
+    "Shift", "Ctrl", "Alt", "Win" -> true
     else -> false
 }
 
@@ -180,6 +198,9 @@ internal fun RowScope.ProtoKey(
     var pressed by remember { mutableStateOf(false) }
     var swipedUp by remember { mutableStateOf(false) }
     val isModifier = isModifierKey(spec)
+    // 有副字符的键需要滑动判定，不能按下就 down；
+    // 无副字符的非修饰键完全忠实：按下 down，抬起 up，重复交给电脑。
+    val hasAlt = spec.alt != null
     val shape = RoundedCornerShape(7.dp)
 
     val targetBg = when {
@@ -212,8 +233,11 @@ internal fun RowScope.ProtoKey(
                     var up = false
                     var handledAsHold = false
 
-                    if (isModifier) {
-                        // 修饰键：走长按路径（可配置阈值），提前抬起则落到短按
+                    if (spec.local) {
+                        // 纯前端交互按钮：不发任何事件，只在抬起时走短按回调
+                        waitForUpOrCancellation()
+                    } else if (isModifier) {
+                        // 修饰键：长按成立就一直按住，否刚落到短按 toggle
                         val finished = withTimeoutOrNull(longPressMs.toLong()) {
                             waitForUpOrCancellation()
                             true
@@ -224,19 +248,23 @@ internal fun RowScope.ProtoKey(
                             waitForUpOrCancellation()
                             onHoldEnd()
                         }
-                    } else {
-                        // 普通键：走拖动路径，越阈值才算上滑
+                    } else if (hasAlt) {
+                        // 有副字符：按下不发，等松手时判断是点击还是上滑
                         while (true) {
                             val event = awaitPointerEvent()
                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                            if (spec.alt != null) {
-                                val draggingUp =
-                                    change.position.y - down.position.y < -swipeThreshold
-                                up = draggingUp
-                                swipedUp = draggingUp
-                            }
+                            val draggingUp =
+                                change.position.y - down.position.y < -swipeThreshold
+                            up = draggingUp
+                            swipedUp = draggingUp
                             if (!change.pressed) break
                         }
+                    } else {
+                        // 无副字符且非修饰键：完全忠实，按下 down，松开发 up
+                        handledAsHold = true
+                        onHoldStart()
+                        waitForUpOrCancellation()
+                        onHoldEnd()
                     }
 
                     pressed = false

@@ -38,3 +38,7 @@ build/
 *.orig
 *.rej
 server/axon-server
+
+# Python 缓存
+__pycache__/
+*.pyc

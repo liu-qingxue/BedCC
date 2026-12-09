@@ -1,0 +1,89 @@
+package com.arium.axon.ui
+
+import android.content.Context
+
+/**
+ * 设置持久化。用独立的 SharedPreferences 文件，不和语言偏好混在一起。
+ *
+ * 写入策略：ProtoRoot 里用 LaunchedEffect 监听全部字段，任一变化就整体存一次。
+ * 设置项不多，整体覆盖比逐字段判断简单且不易漏。
+ */
+class ProtoSettingsStore(context: Context) {
+    private val prefs =
+        context.getSharedPreferences("axon_proto_settings", Context.MODE_PRIVATE)
+
+    val sensitivity: Float get() = prefs.getFloat(K_SENSITIVITY, 1.0f)
+
+    val modifierLocks: ModifierLockConfig
+        get() = ModifierLockConfig(
+            shift = prefs.getBoolean(K_LOCK_SHIFT, false),
+            ctrl = prefs.getBoolean(K_LOCK_CTRL, false),
+            alt = prefs.getBoolean(K_LOCK_ALT, false),
+            win = prefs.getBoolean(K_LOCK_WIN, false),
+        )
+
+    val altTextSize: Float get() = prefs.getFloat(K_ALT_TEXT_SIZE, 10f)
+
+    val longPressMs: Float get() = prefs.getFloat(K_LONG_PRESS_MS, 350f)
+
+    val suggestionsEnabled: Boolean get() = prefs.getBoolean(K_SUGGESTIONS, false)
+
+    val keepKeySize: Boolean get() = prefs.getBoolean(K_KEEP_KEY_SIZE, true)
+
+    /** 修饰键激活时，触摸板滑动是否自动按住左键拖动 */
+    val modifierDrag: Boolean get() = prefs.getBoolean(K_MODIFIER_DRAG, true)
+
+    /** 返回键在控制页的行为；null = 每次询问 */
+    val exitBehavior: ExitChoice?
+        get() = when (prefs.getInt(K_EXIT_BEHAVIOR, 0)) {
+            1 -> ExitChoice.Background
+            2 -> ExitChoice.Quit
+            else -> null
+        }
+
+    fun save(
+        sensitivity: Float,
+        modifierLocks: ModifierLockConfig,
+        altTextSize: Float,
+        longPressMs: Float,
+        suggestionsEnabled: Boolean,
+        keepKeySize: Boolean,
+        modifierDrag: Boolean,
+        exitBehavior: ExitChoice?,
+    ) {
+        prefs.edit()
+            .putFloat(K_SENSITIVITY, sensitivity)
+            .putBoolean(K_LOCK_SHIFT, modifierLocks.shift)
+            .putBoolean(K_LOCK_CTRL, modifierLocks.ctrl)
+            .putBoolean(K_LOCK_ALT, modifierLocks.alt)
+            .putBoolean(K_LOCK_WIN, modifierLocks.win)
+            .putFloat(K_ALT_TEXT_SIZE, altTextSize)
+            .putFloat(K_LONG_PRESS_MS, longPressMs)
+            .putBoolean(K_SUGGESTIONS, suggestionsEnabled)
+            .putBoolean(K_KEEP_KEY_SIZE, keepKeySize)
+            .putBoolean(K_MODIFIER_DRAG, modifierDrag)
+            .putInt(
+                K_EXIT_BEHAVIOR,
+                when (exitBehavior) {
+                    ExitChoice.Background -> 1
+                    ExitChoice.Quit -> 2
+                    null -> 0
+                },
+            )
+            .apply()
+    }
+
+    private companion object {
+        const val K_SENSITIVITY = "sensitivity"
+        const val K_LOCK_SHIFT = "lock_shift"
+        const val K_LOCK_CTRL = "lock_ctrl"
+        const val K_LOCK_ALT = "lock_alt"
+        const val K_LOCK_WIN = "lock_win"
+        const val K_ALT_TEXT_SIZE = "alt_text_size"
+        const val K_LONG_PRESS_MS = "long_press_ms"
+        const val K_SUGGESTIONS = "suggestions_enabled"
+        const val K_KEEP_KEY_SIZE = "keep_key_size"
+        const val K_MODIFIER_DRAG = "modifier_drag"
+        const val K_EXIT_BEHAVIOR = "exit_behavior"
+    }
+}
