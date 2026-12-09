@@ -159,8 +159,8 @@ It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; 
     <string name="action_ok">OK</string>
     <string name="tagline">Control your PC from bed</string>
     <string name="connecting">Connecting…</string>
-    <string name="version_server_newer">The PC is running a newer version (v%1$s). Consider updating the desktop app.</string>
-    <string name="version_app_newer">This app is older than the PC (v%1$s). Consider updating the phone app.</string>
+    <string name="version_server_newer">The PC is running a newer version (v%1$s). Consider updating the phone app.</string>
+    <string name="version_app_newer">This app is newer than the PC (v%1$s). Consider updating the desktop app.</string>
     <string name="settings_check_updates">Check for updates on launch</string>
     <string name="settings_check_updates_hint">Queries GitHub once at startup. Turn off to avoid any network call.</string>
     <string name="update_check_failed_auto">Could not check for updates</string>
