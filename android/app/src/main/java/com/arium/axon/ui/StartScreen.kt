@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -96,6 +97,7 @@ fun StartScreen(
     onStart: () -> Unit,
     currentLanguage: String,
     onSelectLanguage: (String) -> Unit,
+    onOpenSettings: () -> Unit,
     updater: AppUpdater
 ) {
     var showGuide by remember { mutableStateOf(false) }
@@ -385,11 +387,14 @@ fun StartScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(modifier = Modifier.height(48.dp))
+            // 语言切换居中，设置入口靠右
+            Box(modifier = Modifier.fillMaxWidth()) {
             // Language selector: all three languages are always shown and
             // directly selectable. The old selector only toggled ES <-> EN,
             // so once the user left Chinese they could never go back (#11).
             Row(
                 modifier = Modifier
+                    .align(Alignment.Center)
                     .clip(RoundedCornerShape(24.dp))
                     .background(Color.White.copy(alpha = 0.06f))
                     .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(24.dp))
@@ -420,6 +425,18 @@ fun StartScreen(
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     )
                 }
+            }
+            // 齿轮：首页就能改全局设置，不必先连上
+            Text(
+                text = "⚙",
+                color = TextSecond,
+                fontSize = 20.sp,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .clip(CircleShape)
+                    .clickable { onOpenSettings() }
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
+            )
             }
             Spacer(modifier = Modifier.weight(1f))
             Box(
@@ -480,15 +497,21 @@ fun StartScreen(
                     val top   = cy - iconSize * 0.7f
                     val base  = cy + iconSize * 0.5f
                     val mid   = cy - iconSize * 0.05f
-                    val aPath = Path().apply {
-                        moveTo(cx, top)
-                        lineTo(right, base)
-                        moveTo(left, base)
-                        lineTo(cx, top)
-                        moveTo(left + (right - left) * 0.22f, mid)
-                        lineTo(right - (right - left) * 0.22f, mid)
+                    // 字母 B：左竖线 + 上下两个向右鼓出的半弧 + 中横
+                    val stem = left - iconSize * 0.12f
+                    val leftTop = top - iconSize * 0.16f
+                    val leftBottom = base + iconSize * 0.07f
+                    val bPath = Path().apply {
+                        moveTo(stem, leftTop)
+                        lineTo(stem, leftBottom)
+                        moveTo(stem, leftTop)
+                        cubicTo(right, leftTop, right, mid, stem, mid)
+                        moveTo(stem, mid)
+                        lineTo(stem + (right - stem) * 0.82f, mid)
+                        moveTo(stem, mid)
+                        cubicTo(right * 1.04f, mid, right * 1.04f, leftBottom, stem, leftBottom)
                     }
-                    drawPath(aPath, color = TextPrimary, style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round))
+                    drawPath(bPath, color = TextPrimary, style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round))
                     val curW = iconSize * 0.32f
                     val curH = iconSize * 0.4f
                     val curX = cx + iconSize * 0.18f
@@ -508,11 +531,11 @@ fun StartScreen(
             }
             Spacer(modifier = Modifier.height(24.dp))
             Text(
-                text = "AXON",
+                text = "BedCC",
                 color = TextPrimary,
                 fontSize = 44.sp,
                 fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 2.sp
+                letterSpacing = 1.sp
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
@@ -520,7 +543,16 @@ fun StartScreen(
                 color = TextSecond,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(id = R.string.tagline),
+                color = TextSecond.copy(alpha = 0.75f),
+                fontSize = 13.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.weight(1f))
             Card(
@@ -534,12 +566,14 @@ fun StartScreen(
                     modifier = Modifier.padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(
-                        text = stringResource(id = R.string.remote_mouse),
-                        color = TextPrimary,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+            Text(
+                text = stringResource(id = R.string.remote_mouse),
+                color = TextPrimary,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = stringResource(id = R.string.connect_instructions),
@@ -1124,11 +1158,6 @@ fun ConnectionGuideDialog(onDismiss: () -> Unit) {
                         title = stringResource(id = R.string.guide_usb_title),
                         description = stringResource(id = R.string.guide_usb_step)
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    GuideSection(
-                        title = stringResource(id = R.string.guide_bt_title),
-                        description = stringResource(id = R.string.guide_bt_step)
-                    )
                 }
                 Spacer(modifier = Modifier.height(20.dp))
                 Button(
@@ -1211,9 +1240,11 @@ fun LicenseDialog(onDismiss: () -> Unit) {
                         description = stringResource(id = R.string.license_software_desc)
                     )
                     Spacer(modifier = Modifier.height(16.dp))
+                    // 原项目的音频与美术素材未随 fork 一起分发，
+                    // 因此这里只保留上游署名，不再声明那套 CC BY 附加条款
                     LicenseSection(
-                        title = stringResource(id = R.string.license_assets_title),
-                        description = stringResource(id = R.string.license_assets_desc)
+                        title = stringResource(id = R.string.license_upstream_title),
+                        description = stringResource(id = R.string.license_upstream_desc)
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     LicenseSection(

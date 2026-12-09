@@ -227,14 +227,32 @@ If you discover a vulnerability, please report it responsibly. Refer to our [Sec
 
 ## License
 
-This project is strictly licensed under the **GNU General Public License v3 (GPL v3)**. Please see the [LICENSE](LICENSE) file for comprehensive details. Assets and music (where applicable) are licensed under the Alenia Studios Standard (CC BY 4.0 + Additional Terms).
+This fork is licensed under the **GNU General Public License v3.0 (GPL-3.0-only)**.
+See [LICENSE](LICENSE) for the full text and [NOTICE](NOTICE) for copyright
+attribution and the relationship to the upstream project.
 
-*Read this in other languages: [Español](docs/README.es.md)*
+```
+BedCC  Copyright (C) 2026  Liu Qingxue <242043327@qq.com>
+```
+
+### Upstream
+
+Based on [Axon](https://github.com/Kaia-Alenia/Axon) by Alenia Studios,
+also released under GPL v3. Original copyright notices are retained as the
+license requires.
+
+The upstream project ships audio and artwork under a separate license
+(Alenia Studios Standard, CC BY 4.0 + Additional Terms). **None of those
+assets are included in this fork** — there are no audio files and no
+bundled artwork beyond the standard Android launcher icon — so that
+license does not apply here.
 
 ---
 
 <div align="center">
 
-**AXON** · [contact.aleniastudios@gmail.com](mailto:contact.aleniastudios@gmail.com)
+**BedCC** · [242043327@qq.com](mailto:242043327@qq.com)
+
+Upstream: [contact.aleniastudios@gmail.com](mailto:contact.aleniastudios@gmail.com)
 
 </div>

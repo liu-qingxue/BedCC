@@ -226,6 +226,8 @@ fn draw_hints(f: &mut Frame, app: &App, area: Rect) {
         Span::raw(" 模式  "),
         Span::styled("[N]", Style::default().fg(Color::Cyan)),
         Span::raw(" 网卡  "),
+        Span::styled("[R]", Style::default().fg(Color::Cyan)),
+        Span::raw(" USB  "),
         Span::styled("[C]", Style::default().fg(Color::Cyan)),
         Span::raw(" 清屏  "),
         Span::styled(page_hint, Style::default().fg(Color::Cyan)),

@@ -1,8 +1,8 @@
 <resources>
-    <string name="app_name">AXON</string>
+    <string name="app_name">BedCC</string>
     <string name="remote_desktop_control">Remote desktop control</string>
-    <string name="remote_mouse">Remote mouse</string>
-    <string name="connect_instructions">Connect via USB, Wi-Fi or Bluetooth\nto control your desktop</string>
+    <string name="remote_mouse">Remote keyboard &amp; mouse</string>
+    <string name="connect_instructions">Connect over Wi-Fi or USB\nto control your desktop</string>
     <string name="connect_to_desktop">Connect to desktop</string>
     <string name="qr_instructions">Align the QR code inside the box</string>
     <string name="requesting_camera">Requesting camera access...</string>
@@ -48,18 +48,20 @@
     <string name="right_click">Right Click</string>
     <string name="guide_title">Connection Guide</string>
     <string name="guide_wifi_title">Wi-Fi Connection</string>
-    <string name="guide_wifi_step">1. Connect both your phone and PC to the same Wi-Fi network.\n2. Launch the Axon server executable on your PC.\n3. Scan the QR code shown in the PC terminal or type the IP manually in the app.</string>
+    <string name="guide_wifi_step">1. Connect your phone and PC to the same Wi-Fi network.\n2. Run the Axon server on your PC; the terminal shows a pairing code and a QR code.\n3. In the app, scan that QR code — or type the PC address as IP:port together with the pairing code.\n4. Pairing is needed only once. Later connections are recognised automatically by this phone\'s own key.</string>
     <string name="guide_usb_title">USB Connection (ADB)</string>
-    <string name="guide_usb_step">1. Connect your phone to the PC using a USB cable.\n2. Enable \'USB Debugging\' in your phone\'s Developer Options.\n3. Run the Axon server and click \'Connect via USB\' in the app.</string>
-    <string name="guide_bt_title">Bluetooth Connection</string>
-    <string name="guide_bt_step">1. Pair your phone with your PC in the system Bluetooth settings.\n2. Select Bluetooth mode in the app.\n3. Choose your PC from the list of paired devices to connect.</string>
+    <string name="guide_usb_step">1. Connect your phone to the PC with a USB cable.\n2. Enable \'USB debugging\' in the phone\'s Developer Options.\n3. Start the Axon server — it sets up the adb reverse tunnel automatically.\n4. Pick USB mode in the app and connect. The app talks to 127.0.0.1, so the port must match the one shown in the terminal.\n\nNote: USB needs no pairing code — a physical cable is already authorisation enough.\n\nIf connecting fails, the tunnel may have dropped: press R in the terminal to rebuild it. The app reuses the port remembered from your last Wi-Fi connection.</string>
     <string name="license_title">License &amp; Terms</string>
     <string name="license_software_title">Software License</string>
-    <string name="license_software_desc">GNU General Public License v3 (GPL v3).</string>
-    <string name="license_assets_title">Assets &amp; Music License</string>
-    <string name="license_assets_desc">Alenia Studios Standard (CC BY 4.0 + Additional Terms).\n- Attribution: Required to Alenia Studios.\n- No Resale: Standalone redistribution or resale is prohibited.\n- No AI: Use for AI training/datasets is prohibited.\n- Commercial Use: Allowed for games, videos, and projects.</string>
-    <string name="license_contact_title">Official Contact</string>
-    <string name="license_contact_desc">contact.aleniastudios@gmail.com</string>
+    <string name="license_software_desc">GNU General Public License v3.0 (GPL-3.0-only).
+
+This program is free software: you may redistribute and/or modify it under the terms of the GPL as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+
+It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the LICENSE file for details.</string>
+    <string name="license_upstream_title">Upstream</string>
+    <string name="license_upstream_desc">Based on Axon, originally by Alenia Studios.\nOriginal copyright notices are retained as required by the GPL.</string>
+    <string name="license_contact_title">Contact</string>
+    <string name="license_contact_desc">Upstream: contact.aleniastudios@gmail.com\nThis fork: 242043327@qq.com</string>
     <string name="button_guide">Guide</string>
     <string name="button_license">License</string>
     <string name="close_action">Close</string>
@@ -104,4 +106,57 @@
     <string name="update_install_incomplete_message">Version %1$s was downloaded but is not installed yet. You can install it again or download it again.</string>
     <string name="update_install_again">Install again</string>
     <string name="update_install_failed_message">The downloaded file could not be opened for installation. Please download it again.</string>
+
+    <!-- 设置页 -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_disconnect">Disconnect</string>
+    <string name="settings_sensitivity">Pointer sensitivity</string>
+    <string name="settings_sensitivity_hint">Multiplier applied to touch movement before it is sent to the PC. Takes effect immediately.</string>
+    <string name="settings_alt_size">Alt character size</string>
+    <string name="settings_alt_size_hint">Font size of the Shift character shown at the top-left of each key.</string>
+    <string name="settings_longpress">Long-press threshold</string>
+    <string name="settings_longpress_hint">How long a modifier must be held to count as a hold (stays active until released).</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_server_port">Server port</string>
+    <string name="settings_auto_connect">Auto-connect on launch</string>
+    <string name="settings_auto_connect_hint">Try USB first, then Wi-Fi for already-paired computers. Falls back to this screen if both fail.</string>
+    <string name="settings_server_port_hint">The port shown in the PC terminal. Wi-Fi and USB share it; the server also uses it for UDP.</string>
+    <string name="settings_modifier_behavior">Modifier behavior</string>
+    <string name="settings_modifier_hint">On = locked (stays active after one tap); Off = one-shot (affects only the next key).</string>
+    <string name="settings_modifier_drag">Modifier triggers drag</string>
+    <string name="settings_modifier_drag_hint">While Ctrl / Shift / Alt is active, sliding on the touchpad drags with the left button held.</string>
+    <string name="settings_completion">Key completion</string>
+    <string name="settings_completion_hint">Show common key combinations below the keyboard while a modifier is held.</string>
+    <string name="settings_keep_size">Keep key size</string>
+    <string name="settings_keep_size_hint">Reserve the space below when completion is off, so keys are not stretched.</string>
+    <string name="settings_back_behavior">Back button behavior</string>
+    <string name="settings_back_background">Send to background</string>
+    <string name="settings_back_quit">Disconnect and quit</string>
+    <string name="settings_back_ask">Ask every time</string>
+    <string name="settings_back_hint">What the phone\'s back button does on the mouse / keyboard page.</string>
+    <!-- 退出弹窗 -->
+    <string name="exit_title">Exit Axon</string>
+    <string name="exit_message">Choose what to do with this session. You can fix this choice in Settings.</string>
+    <string name="exit_background">Keep in background</string>
+    <string name="exit_quit">Disconnect and quit</string>
+    <string name="exit_remember">Remember this choice (don\'t ask again)</string>
+    <string name="action_cancel">Cancel</string>
+    <!-- 鼠标页提示 -->
+    <string name="mouse_hint_drag_locked">D R A G   L O C K E D</string>
+    <string name="mouse_hint_modifier_drag">M O D I F I E R   D R A G</string>
+    <string name="mouse_hint_fullscreen">T O U C H P A D   ·   F U L L   A R E A</string>
+    <!-- 顶部条 -->
+    <string name="top_target_keyboard">Keyboard</string>
+    <string name="top_target_mouse">Mouse</string>
+    <!-- 按键名称 -->
+    <string name="key_middle">Middle</string>
+    <string name="key_drag">Drag</string>
+    <string name="usb_port_manual">Port</string>
+    <string name="usb_port_dialog_title">Server port</string>
+    <string name="usb_port_dialog_hint">Leave empty to scan %1$d–%2$d automatically.\nThe port is shown in the PC terminal.</string>
+    <string name="usb_scan_failed">USB failed: no server answered on ports %1$d–%2$d.</string>
+    <string name="usb_connect_failed">USB connection failed.\n\nMake sure the phone is connected over USB with USB debugging on, then press R in the PC terminal to rebuild the port tunnel, and try again.</string>
+    <string name="action_ok">OK</string>
+    <string name="tagline">Control your PC from bed</string>
+    <string name="connecting">Connecting…</string>
 </resources>

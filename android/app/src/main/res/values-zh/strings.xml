@@ -1,8 +1,8 @@
 <resources>
-    <string name="app_name">AXON</string>
+    <string name="app_name">BedCC</string>
     <string name="remote_desktop_control">远程桌面控制</string>
-    <string name="remote_mouse">远程鼠标</string>
-    <string name="connect_instructions">通过 USB、Wi-Fi 或蓝牙连接\n控制您的桌面电脑</string>
+    <string name="remote_mouse">远程键鼠</string>
+    <string name="connect_instructions">通过 Wi-Fi 或 USB 连接\n控制您的桌面电脑</string>
     <string name="connect_to_desktop">连接至桌面</string>
     <string name="qr_instructions">将二维码对准取景框</string>
     <string name="requesting_camera">正在请求相机权限...</string>
@@ -48,18 +48,20 @@
     <string name="right_click">右键点击</string>
     <string name="guide_title">连接指南</string>
     <string name="guide_wifi_title">Wi-Fi 连接</string>
-    <string name="guide_wifi_step">1. 确保手机与电脑连接同一 Wi-Fi 网络。\n2. 在电脑上启动 Axon 服务端程序。\n3. 扫描电脑终端显示的二维码或手动输入 IP 地址。</string>
+    <string name="guide_wifi_step">1. 把手机和电脑连到同一个 Wi-Fi 网络。\n2. 在电脑上运行 Axon 服务端，终端会显示配对码和二维码。\n3. 在 App 里扫描该二维码；或手动输入「电脑地址:端口」与配对码。\n4. 配对只需一次，此后本机会用自己的密钥证明身份，自动连接。</string>
     <string name="guide_usb_title">USB 连接 (ADB)</string>
-    <string name="guide_usb_step">1. 使用 USB 数据线连接手机与电脑。\n2. 在手机开发者选项中启用“USB 调试”。\n3. 运行 Axon 并点击“USB (ADB) 连接”。</string>
-    <string name="guide_bt_title">蓝牙连接</string>
-    <string name="guide_bt_step">1. 在系统设置中将手机与电脑进行蓝牙配对。\n2. 在应用中选择蓝牙模式。\n3. 在已配对设备列表中选择您的电脑进行连接。</string>
+    <string name="guide_usb_step">1. 用 USB 线把手机连到电脑。\n2. 在手机开发者选项里开启「USB 调试」。\n3. 启动 Axon 服务端，它会自动建立 adb reverse 转发。\n4. 在 App 里选择 USB 模式并连接。App 连的是 127.0.0.1，因此端口必须与终端显示的一致。\n\n说明：USB 连接免配对码 —— 能插上线本身就意味着物理授权。\n\n若连接失败，多半是转发隧道断了：在终端按 R 重建。App 会沿用上次 Wi-Fi 记录里的端口。</string>
     <string name="license_title">许可证与条款</string>
     <string name="license_software_title">软件许可证</string>
-    <string name="license_software_desc">GNU General Public License v3 (GPL v3)。</string>
-    <string name="license_assets_title">素材与音乐许可证</string>
-    <string name="license_assets_desc">Alenia Studios Standard (CC BY 4.0 + 附加条款)。\n- 署名：需署名至 Alenia Studios。\n- 禁止转售：禁止独立分发或转售。\n- 禁止 AI：禁止用于 AI 模型训练或数据集。\n- 商业使用：允许用于游戏、视频与各类项目。</string>
-    <string name="license_contact_title">官方联系邮箱</string>
-    <string name="license_contact_desc">contact.aleniastudios@gmail.com</string>
+    <string name="license_software_desc">GNU 通用公共许可证第三版（GPL-3.0-only）。
+
+本程序是自由软件：你可以依据自由软件基金会发布的 GPL 条款（第三版或你选择的任何更新版本）重新分发和/或修改它。
+
+本程序基于「有用」的期望分发，但不提供任何担保，也不承诺适销性或适用于特定用途。详见 LICENSE 文件。</string>
+    <string name="license_upstream_title">上游项目</string>
+    <string name="license_upstream_desc">本项目基于 Axon，原作者为 Alenia Studios。\n依据 GPL 要求，保留原始版权声明。</string>
+    <string name="license_contact_title">联系方式</string>
+    <string name="license_contact_desc">上游仓库：contact.aleniastudios@gmail.com\n本项目：242043327@qq.com</string>
     <string name="button_guide">指南</string>
     <string name="button_license">许可证</string>
     <string name="close_action">关闭</string>
@@ -104,4 +106,57 @@
     <string name="update_install_incomplete_message">版本 %1$s 已下载，但尚未安装。您可以再次安装或重新下载。</string>
     <string name="update_install_again">再次安装</string>
     <string name="update_install_failed_message">无法打开下载的文件进行安装，请重新下载。</string>
+
+    <!-- 设置页 -->
+    <string name="settings_title">设置</string>
+    <string name="settings_disconnect">断开连接</string>
+    <string name="settings_sensitivity">指针灵敏度</string>
+    <string name="settings_sensitivity_hint">触摸位移乘以该系数后发给电脑，实时生效</string>
+    <string name="settings_alt_size">副字符大小</string>
+    <string name="settings_alt_size_hint">键面左上角 Shift 字符的字号</string>
+    <string name="settings_longpress">长按阈值</string>
+    <string name="settings_longpress_hint">修饰键按住多久算长按（生效到松手）</string>
+    <string name="settings_language">语言</string>
+    <string name="settings_server_port">服务端端口</string>
+    <string name="settings_auto_connect">启动时自动连接</string>
+    <string name="settings_auto_connect_hint">先试 USB，再试已配对过的 Wi-Fi。两者都失败则回到本页。</string>
+    <string name="settings_server_port_hint">电脑终端上显示的那个数字。Wi-Fi 与 USB 共用它，UDP 也走同一个端口。</string>
+    <string name="settings_modifier_behavior">修饰键行为</string>
+    <string name="settings_modifier_hint">开 = 锁定（点一下一直保持）；关 = 一次性（只影响下一个键）</string>
+    <string name="settings_modifier_drag">修饰键触发拖动</string>
+    <string name="settings_modifier_drag_hint">激活 Ctrl / Shift / Alt 时，触摸板滑动自动按住左键</string>
+    <string name="settings_completion">按键补全</string>
+    <string name="settings_completion_hint">按修饰键时在键盘下方提示常用组合键</string>
+    <string name="settings_keep_size">保持按键尺寸</string>
+    <string name="settings_keep_size_hint">关闭补全时保留下方占位，按键不会被拉长</string>
+    <string name="settings_back_behavior">返回键行为</string>
+    <string name="settings_back_background">退后台</string>
+    <string name="settings_back_quit">断开退出</string>
+    <string name="settings_back_ask">每次询问</string>
+    <string name="settings_back_hint">在鼠标 / 键盘页按手机返回键时的动作</string>
+    <!-- 退出弹窗 -->
+    <string name="exit_title">退出 Axon</string>
+    <string name="exit_message">选择如何处理当前会话，可在设置里固定这个选择</string>
+    <string name="exit_background">退到后台</string>
+    <string name="exit_quit">断开并退出</string>
+    <string name="exit_remember">记住本次选择（下次不再询问）</string>
+    <string name="action_cancel">取消</string>
+    <!-- 鼠标页提示 -->
+    <string name="mouse_hint_drag_locked">拖 动 锁 定</string>
+    <string name="mouse_hint_modifier_drag">修 饰 键 拖 动</string>
+    <string name="mouse_hint_fullscreen">触 摸 板 · 全 屏 接 收</string>
+    <!-- 顶部条 -->
+    <string name="top_target_keyboard">键盘</string>
+    <string name="top_target_mouse">鼠标</string>
+    <!-- 按键名称 -->
+    <string name="key_middle">中键</string>
+    <string name="key_drag">拖动</string>
+    <string name="usb_port_manual">端口</string>
+    <string name="usb_port_dialog_title">服务端端口</string>
+    <string name="usb_port_dialog_hint">留空则自动尝试 %1$d–%2$d。\n端口号显示在电脑终端上。</string>
+    <string name="usb_scan_failed">USB 连接失败：%1$d–%2$d 都没有服务端响应。</string>
+    <string name="usb_connect_failed">USB 连接失败。\n\n请确保连接了 USB 并已开启 USB 调试，然后在电脑上执行快捷键 R 来建立端口转发，再重试。</string>
+    <string name="action_ok">确定</string>
+    <string name="tagline">躺在床上操控电脑</string>
+    <string name="connecting">正在连接…</string>
 </resources>

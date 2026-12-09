@@ -21,7 +21,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
+import com.arium.axon.R
 
 private fun isActive(spec: KeySpec, state: KeyboardState): Boolean = when (spec.label) {
     "Shift" -> state.shift
@@ -224,7 +226,11 @@ internal fun ControlTopBar(
             contentAlignment = Alignment.Center,
         ) {
             ModeChip(
-                targetLabel = if (mode == ControlMode.Mouse) "键盘" else "鼠标",
+                targetLabel = if (mode == ControlMode.Mouse) {
+                        stringResource(R.string.top_target_keyboard)
+                    } else {
+                        stringResource(R.string.top_target_mouse)
+                    },
                 onClick = onToggleMode,
             )
         }

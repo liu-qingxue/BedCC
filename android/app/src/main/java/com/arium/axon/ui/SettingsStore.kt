@@ -33,6 +33,15 @@ class SettingsStore(context: Context) {
     /** 修饰键激活时，触摸板滑动是否自动按住左键拖动 */
     val modifierDrag: Boolean get() = prefs.getBoolean(K_MODIFIER_DRAG, true)
 
+    /** 启动时是否自动尝试连接已配对的电脑 */
+    val autoConnect: Boolean get() = prefs.getBoolean(K_AUTO_CONNECT, true)
+
+    /**
+     * 服务端端口。TCP 与 UDP 共用同一个号，Wi-Fi 与 USB 也共用 ——
+     * 它是服务端的属性，不是某条链路的属性。
+     */
+    val serverPort: Int get() = prefs.getInt(K_SERVER_PORT, 6969)
+
     /** 返回键在控制页的行为；null = 每次询问 */
     val exitBehavior: ExitChoice?
         get() = when (prefs.getInt(K_EXIT_BEHAVIOR, 0)) {
@@ -50,6 +59,8 @@ class SettingsStore(context: Context) {
         keepKeySize: Boolean,
         modifierDrag: Boolean,
         exitBehavior: ExitChoice?,
+        serverPort: Int,
+        autoConnect: Boolean,
     ) {
         prefs.edit()
             .putFloat(K_SENSITIVITY, sensitivity)
@@ -62,6 +73,8 @@ class SettingsStore(context: Context) {
             .putBoolean(K_SUGGESTIONS, suggestionsEnabled)
             .putBoolean(K_KEEP_KEY_SIZE, keepKeySize)
             .putBoolean(K_MODIFIER_DRAG, modifierDrag)
+            .putInt(K_SERVER_PORT, serverPort)
+            .putBoolean(K_AUTO_CONNECT, autoConnect)
             .putInt(
                 K_EXIT_BEHAVIOR,
                 when (exitBehavior) {
@@ -71,6 +84,19 @@ class SettingsStore(context: Context) {
                 },
             )
             .apply()
+    }
+
+    /** 单独写入退出行为：控制页在退出弹窗里「记住选择」时用，
+     *  不必为了一个字段而重写其他设置 */
+    fun saveExitBehavior(choice: ExitChoice?) {
+        prefs.edit().putInt(
+            K_EXIT_BEHAVIOR,
+            when (choice) {
+                ExitChoice.Background -> 1
+                ExitChoice.Quit -> 2
+                null -> 0
+            },
+        ).apply()
     }
 
     private companion object {
@@ -85,5 +111,7 @@ class SettingsStore(context: Context) {
         const val K_KEEP_KEY_SIZE = "keep_key_size"
         const val K_MODIFIER_DRAG = "modifier_drag"
         const val K_EXIT_BEHAVIOR = "exit_behavior"
+        const val K_SERVER_PORT = "server_port"
+        const val K_AUTO_CONNECT = "auto_connect"
     }
 }

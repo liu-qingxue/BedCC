@@ -15,7 +15,7 @@ class AuthStore(context: Context) {
 
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** 上次连接的最后一节，形如 192.168.1.5:6969 */
+    /** 上次连接的地址，只存主机名或 IP，端口由 SettingsStore.serverPort 单独管理 */
     var lastAddress: String
         get() = prefs.getString(KEY_ADDRESS, "") ?: ""
         set(value) = prefs.edit().putString(KEY_ADDRESS, value).apply()

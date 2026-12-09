@@ -1,0 +1,36 @@
+BedCC
+Copyright (C) 2026 Liu Qingxue <242043327@qq.com>
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, version 3 of the License.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+────────────────────────────────────────────────────────────────
+
+Upstream
+
+  本项目基于 Axon（https://github.com/Kaia-Alenia/Axon）
+  原作者：Alenia Studios <contact.aleniastudios@gmail.com>
+  上游代码同样以 GPL v3 发布，原始版权声明依据 GPL 要求予以保留。
+
+  上游项目中的音频与美术素材采用另一套许可
+  （Alenia Studios Standard，CC BY 4.0 + 附加条款）。
+  这些素材未随本 fork 一起分发，本仓库中不含任何此类文件，
+  因此该套条款不适用于本项目。
+
+Scope of this fork
+
+  本仓库自上游分出后，前端界面与后端实现均已重写：
+
+    android/      事件式协议的 Compose 界面
+    server-rust/  Linux 服务端，Ed25519 配对认证 + uinput 注入
+
+  原型阶段的 Go 服务端与本 fork 未使用的界面代码仅作参考保留。

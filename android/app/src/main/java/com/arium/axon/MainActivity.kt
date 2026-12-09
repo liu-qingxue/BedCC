@@ -7,6 +7,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
@@ -23,14 +25,28 @@ import com.arium.axon.network.InputClient
 import com.arium.axon.network.WebSocketClient
 import com.arium.axon.theme.AxonTheme
 import com.arium.axon.ui.ConnectScreen
+import com.arium.axon.ui.ConnectingScreen
 import com.arium.axon.ui.ControlScreen
 import com.arium.axon.ui.QrScannerScreen
+import com.arium.axon.ui.SettingsScreen
 import com.arium.axon.ui.StartScreen
+import com.arium.axon.ui.UiBgBottom
+import com.arium.axon.ui.UiBgTop
+/** USB 自动扫描的端口范围 */
+private const val USB_FIRST = 6969
+private const val USB_LAST = 6978
+
+/** 自动连接的阶段 */
+private enum class AutoStage { None, Usb, Wifi }
+
 enum class AppScreen {
+    /** 启动时自动连接中的过渡页，避免先闪一下欢迎页 */
+    Connecting,
     Start,
     Connect,
     Scan,
-    Control
+    Control,
+    Settings
 }
 
 /** Normalises a stored / system language tag to "es", "en" or "zh". */
@@ -64,6 +80,17 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
     private var activeClient: InputClient? = null
     private var currentScreen by mutableStateOf(AppScreen.Start)
     private var connectionError by mutableStateOf("")
+    /// 服务端端口：Wi-Fi 与 USB 共用，来源是设置
+    private var serverPort by mutableStateOf(6969)
+    /// 设置页从控制页进入（横屏）还是从首页进入（竖屏）
+    private var settingsFromControl by mutableStateOf(false)
+    /// USB 端口自动扫描队列；非空且正在扫描时，连接失败会继续试下一个
+    private var usbPortQueue = mutableListOf<Int>()
+    private var usbScanning = false
+    /// 本次连接是不是 USB 发起的：失败时要给可操作的指引，而不是 OkHttp 原文
+    private var usbAttempt = false
+    /// 自动连接走到哪一步。None = 非自动流程，失败就停在连接页
+    private var autoStage = AutoStage.None
     override fun attachBaseContext(newBase: Context) {
         val prefs = newBase.getSharedPreferences("axon_prefs", MODE_PRIVATE)
         val stored = prefs.getString("language", null)
@@ -77,20 +104,40 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 首帧之前就定好方向。否则系统会沿用上次的方向（比如上次在控制页是横屏）
+        // 先画一帧，再由 LaunchedEffect 翻转 —— 那一下就是用户看到的横屏黑屏。
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         authKeys = AuthKeys(this)
         authStore = AuthStore(this)
+        val initialSettings = com.arium.axon.ui.SettingsStore(this)
+        serverPort = initialSettings.serverPort
+        // 开自动连接时先进「连接中」，避免先渲染欢迎页再跳走
+        currentScreen = if (initialSettings.autoConnect) AppScreen.Connecting else AppScreen.Start
         webSocketClient = WebSocketClient(this, authKeys, authStore)
         bluetoothClient = BluetoothClient(this)
         enableEdgeToEdge()
         setContent {
-            // 方向按页面切：连接相关页面竖屏，控制页横屏（允许左右两个横屏方向）
-            LaunchedEffect(currentScreen) {
+            // 方向既看页面，也看来源：设置页从控制页进来时跟着横屏，
+            // 从首页进来时保持竖屏 —— 同一个页面不应写死一个方向
+            LaunchedEffect(currentScreen, settingsFromControl) {
                 requestedOrientation = when (currentScreen) {
                     AppScreen.Control -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    AppScreen.Settings -> if (settingsFromControl) {
+                        ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    } else {
+                        ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                    }
                     else -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                 }
             }
             val prefs = remember { getSharedPreferences("axon_prefs", MODE_PRIVATE) }
+            // 启动即尝试自动连接：开关在设置里，默认开。
+            // 放在 setContent 内，保证 UI 已就位再切页。
+            LaunchedEffect(Unit) {
+                if (currentScreen == AppScreen.Connecting) {
+                    startAutoConnect()
+                }
+            }
             // One updater for the whole launch: its cached check result is
             // what keeps the automatic check to once per launch even if the
             // user leaves the Start screen and comes back.
@@ -101,10 +148,15 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
             AxonTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
+                    // 过渡期间两页都是半透明，父容器颜色会透出来；
+                    // 用主题浅色就会闪一下白，因此直接用暗底
+                    color = UiBgBottom
                 ) {
                     Crossfade(targetState = currentScreen, label = "screenTransition") { screen ->
                         when (screen) {
+                            AppScreen.Connecting -> {
+                                ConnectingScreen()
+                            }
                             AppScreen.Start -> {
                                 StartScreen(
                                     onStart = {
@@ -120,6 +172,10 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
                                         prefs.edit().putString("language", newLang).apply()
                                         recreate()
                                     },
+                                    onOpenSettings = {
+                                        settingsFromControl = false
+                                        currentScreen = AppScreen.Settings
+                                    },
                                     updater = appUpdater
                                 )
                             }
@@ -127,10 +183,14 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
                                 ConnectScreen(
                                     onConnect = { url, pairCode ->
                                         connectionError = ""
+                                        usbAttempt = false
                                         activeClient = webSocketClient
                                         webSocketClient?.connect(url, pairCode)
                                     },
+                                    onConnectUsb = { port -> connectUsb(port) },
                                     authStore = authStore,
+                                    serverPort = serverPort,
+                                    onServerPortChange = { serverPort = it },
                                     onConnectBluetooth = { mac ->
                                         connectionError = ""
                                         activeClient = bluetoothClient
@@ -150,6 +210,7 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
                                     onQrDetected = { url ->
                                         currentScreen = AppScreen.Connect
                                         connectionError = ""
+                                        usbAttempt = false
                                         activeClient = webSocketClient
                                         connectFromQr(url)
                                     },
@@ -165,7 +226,47 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
                                         onDisconnect = {
                                             client.disconnect()
                                             currentScreen = AppScreen.Start
-                                        }
+                                        },
+                                        onOpenSettings = {
+                                            settingsFromControl = true
+                                            currentScreen = AppScreen.Settings
+                                        },
+                                    )
+                                }
+                            }
+                            AppScreen.Settings -> {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(
+                                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                                listOf(UiBgTop, UiBgBottom)
+                                            )
+                                        )
+                                ) {
+                                    SettingsScreen(
+                                        language = currentLanguage,
+                                        onLanguageChange = { selected ->
+                                            val newLang = normalizeLanguageCode(selected)
+                                            currentLanguage = newLang
+                                            prefs.edit().putString("language", newLang).apply()
+                                            recreate()
+                                        },
+                                        onBack = {
+                                            // 有活跃连接就回控制页，否则回首页
+                                            currentScreen = if (activeClient != null) {
+                                                AppScreen.Control
+                                            } else {
+                                                AppScreen.Start
+                                            }
+                                        },
+                                        onDisconnect = activeClient?.let { client ->
+                                            {
+                                                client.disconnect()
+                                                activeClient = null
+                                                currentScreen = AppScreen.Start
+                                            }
+                                        },
                                     )
                                 }
                             }
@@ -175,6 +276,76 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
             }
         }
     }
+    /**
+     * USB 连接。
+     *
+     * USB 走 adb reverse 转发，手机连回环地址，没有 IP 可填，
+     * 但端口必须与服务端一致。手动指定则直接用；
+     * 未指定时从记住的端口开始逐个试 —— 回环被拒是即时的，试满也很快。
+     */
+    private fun connectUsb(port: Int?) {
+        connectionError = ""
+        activeClient = webSocketClient
+        usbAttempt = true
+
+        if (port != null) {
+            usbScanning = false
+            usbPortQueue.clear()
+            webSocketClient?.connect("ws://127.0.0.1:$port/ws", null)
+            return
+        }
+
+        // 优先试设置里的端口，再按顺序扫一段
+        usbPortQueue = buildList {
+            add(serverPort)
+            for (p in USB_FIRST..USB_LAST) if (p != serverPort) add(p)
+        }.toMutableList()
+        usbScanning = true
+        tryNextUsbPort()
+    }
+
+    private fun tryNextUsbPort() {
+        val port = usbPortQueue.removeFirstOrNull()
+        if (port == null) {
+            usbScanning = false
+            if (autoStage == AutoStage.Usb) {
+                // 自动连接：USB 全线失败，交给下一步决定
+                nextAutoStage()
+            } else {
+                currentScreen = AppScreen.Connect
+                connectionError = getString(R.string.usb_connect_failed)
+            }
+            return
+        }
+        activeClient = webSocketClient
+        webSocketClient?.connect("ws://127.0.0.1:$port/ws", null)
+    }
+
+    /**
+     * 启动时的自动连接。
+     *
+     * USB 不需要配对（能插上线就已经是物理授权），所以先试它；
+     * Wi-Fi 则必须有配对过才能试 —— 服务端会要求密钥签名。
+     * 两者都失败就安静地回到首页，不弹错误。
+     */
+    private fun startAutoConnect() {
+        autoStage = AutoStage.Usb
+        connectUsb(serverPort)
+    }
+
+    /** USB 失败后：能试 Wi-Fi 就试，否则回首页 */
+    private fun nextAutoStage() {
+        val target = authStore.lastAddress
+        if (authStore.paired && target.isNotEmpty()) {
+            autoStage = AutoStage.Wifi
+            activeClient = webSocketClient
+            webSocketClient?.connect("ws://$target:$serverPort/ws", null)
+        } else {
+            autoStage = AutoStage.None
+            currentScreen = AppScreen.Start
+        }
+    }
+
     /**
      * 解析二维码内容并直接发起连接。
      *
@@ -196,7 +367,8 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
                 ?: emptyMap()
 
             params["pk"]?.takeIf { it.isNotEmpty() }?.let { authStore.hostKey = it }
-            authStore.lastAddress = "$host:$port"
+            authStore.lastAddress = host
+            serverPort = port
 
             webSocketClient?.connect("ws://$host:$port/ws", params["code"])
         } catch (e: Exception) {
@@ -207,6 +379,10 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
 
     override fun onConnected() {
         runOnUiThread {
+            usbScanning = false
+            usbAttempt = false
+            autoStage = AutoStage.None
+            usbPortQueue.clear()
             currentScreen = AppScreen.Control
             connectionError = ""
         }
@@ -218,8 +394,28 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
     }
     override fun onError(message: String) {
         runOnUiThread {
-            currentScreen = AppScreen.Connect
-            connectionError = message
+            // 扫描期间失败是预期内的：换个端口继续，不要弹错误
+            if (usbScanning) {
+                tryNextUsbPort()
+                return@runOnUiThread
+            }
+            when (autoStage) {
+                AutoStage.Usb -> nextAutoStage()
+                // WiFi 也失败：静默回首页，不糊用户一脸报错
+                AutoStage.Wifi -> {
+                    autoStage = AutoStage.None
+                    currentScreen = AppScreen.Start
+                }
+                AutoStage.None -> {
+                    currentScreen = AppScreen.Connect
+                    // USB 失败（即使手动指定了端口）统一给同一段可操作指引
+                    connectionError = if (usbAttempt) {
+                        getString(R.string.usb_connect_failed)
+                    } else {
+                        message
+                    }
+                }
+            }
         }
     }
     override fun onDestroy() {

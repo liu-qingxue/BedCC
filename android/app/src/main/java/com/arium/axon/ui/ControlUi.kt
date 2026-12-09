@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -48,7 +49,7 @@ enum class ExitChoice {
 }
 
 /** 三个同级页面，各自独占整屏 */
-enum class ControlMode { Mouse, Keyboard, Settings }
+enum class ControlMode { Mouse, Keyboard }
 
 /** 修饰键（Shift / Ctrl / Alt / Win）按下后是只生效一次，还是锁定到下次再点 */
 enum class ModifierMode { OneShot, Lock }
@@ -90,66 +91,41 @@ fun ControlRoot(
     store: SettingsStore? = null,
     language: String = "zh",
     onLanguageChange: (String) -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
     initialMode: ControlMode = ControlMode.Mouse,
     initialSensitivity: Float = 1.0f,
     initialSuggestionsEnabled: Boolean = false,
 ) {
     var mode by remember { mutableStateOf(initialMode) }
-    // 进入设置前的页面，退出设置时回到这里
-    var lastControlMode by remember { mutableStateOf(ControlMode.Mouse) }
-    // 有 store（真机）就以磁盘为准，没有（预览）才用参数默认值
-    var sensitivity by remember { mutableFloatStateOf(store?.sensitivity ?: initialSensitivity) }
-    var modifierLocks by remember {
-        mutableStateOf(store?.modifierLocks ?: ModifierLockConfig())
-    }
-    var altTextSize by remember { mutableFloatStateOf(store?.altTextSize ?: 10f) }
-    var longPressMs by remember { mutableFloatStateOf(store?.longPressMs ?: 350f) }
-    var suggestionsEnabled by remember {
-        mutableStateOf(store?.suggestionsEnabled ?: initialSuggestionsEnabled)
-    }
-    var keepKeySize by remember { mutableStateOf(store?.keepKeySize ?: true) }
-    var modifierDrag by remember { mutableStateOf(store?.modifierDrag ?: true) }
-    var exitBehavior by remember { mutableStateOf(store?.exitBehavior) }
+    // 设置全是全局的，不属于控制页：每次进入时从磁盘读最新值。
+    // 从设置页返回会重建本页，因此改完立即生效。
+    val sensitivity = store?.sensitivity ?: initialSensitivity
+    val modifierLocks = store?.modifierLocks ?: ModifierLockConfig()
+    val altTextSize = store?.altTextSize ?: 10f
+    val longPressMs = store?.longPressMs ?: 350f
+    val suggestionsEnabled = store?.suggestionsEnabled ?: initialSuggestionsEnabled
+    val keepKeySize = store?.keepKeySize ?: true
+    val modifierDrag = store?.modifierDrag ?: true
+    val exitBehavior = store?.exitBehavior
     var showExitDialog by remember { mutableStateOf(false) }
     var exitRemember by remember { mutableStateOf(false) }
     val kbState = remember { KeyboardState() }
     val backOwner = LocalOnBackPressedDispatcherOwner.current
     val activity = LocalContext.current.findActivity()
 
-    // 设置页返回上一页；控制页根据设置：直接退后台 / 断开退出 / 弹窗询问
+    // 控制页的返回键：直接退后台 / 断开退出 / 弹窗询问
     if (backOwner != null) {
         BackHandler {
-            if (mode == ControlMode.Settings) {
-                mode = lastControlMode
-            } else {
-                when (exitBehavior) {
-                    ExitChoice.Background -> activity?.moveTaskToBack(true)
-                    ExitChoice.Quit -> {
-                        onDisconnect?.invoke()
-                        activity?.finish()
-                    }
-                    null -> showExitDialog = true
+            when (exitBehavior) {
+                ExitChoice.Background -> activity?.moveTaskToBack(true)
+                ExitChoice.Quit -> {
+                    onDisconnect?.invoke()
+                    activity?.finish()
                 }
+                null -> showExitDialog = true
             }
         }
-    }
-
-    // 任一设置变化就整体落盘（首次重组也会执行一次，无害）
-    LaunchedEffect(
-        sensitivity, modifierLocks, altTextSize,
-        longPressMs, suggestionsEnabled, keepKeySize, modifierDrag, exitBehavior,
-    ) {
-        store?.save(
-            sensitivity = sensitivity,
-            modifierLocks = modifierLocks,
-            altTextSize = altTextSize,
-            longPressMs = longPressMs,
-            suggestionsEnabled = suggestionsEnabled,
-            keepKeySize = keepKeySize,
-            modifierDrag = modifierDrag,
-            exitBehavior = exitBehavior,
-        )
     }
 
     // 背景铺满整屏，内容区避开状态栏与导航栏，否则顶部按钮会被状态栏盖住、
@@ -166,8 +142,7 @@ fun ControlRoot(
                 .navigationBarsPadding(),
         ) {
             // 顶部操作条：两个控制页共用，设置按钮位置一致
-            if (mode != ControlMode.Settings) {
-                ControlTopBar(
+            ControlTopBar(
                     mode = mode,
                     leading = if (mode == ControlMode.Mouse) {
                         // 鼠标页：Alt 紧跟 Shift，中键与拖动移到设置右侧
@@ -185,13 +160,12 @@ fun ControlRoot(
                     altTextSize = altTextSize,
                     longPressMs = longPressMs,
                     sink = sink,
-                    onOpenSettings = { lastControlMode = mode; mode = ControlMode.Settings },
+                    onOpenSettings = onOpenSettings,
                     onToggleMode = {
                         mode = if (mode == ControlMode.Mouse) ControlMode.Keyboard else ControlMode.Mouse
                     },
                 )
-            }
-    
+
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 when (mode) {
                     ControlMode.Mouse -> MousePage(
@@ -224,29 +198,7 @@ fun ControlRoot(
                         suggestionsEnabled = suggestionsEnabled,
                         keepKeySize = keepKeySize,
                         sink = sink,
-                        onOpenSettings = { lastControlMode = mode; mode = ControlMode.Settings },
-                    )
-                    ControlMode.Settings -> SettingsPage(
-                        sensitivity = sensitivity,
-                        onSensitivityChange = { sensitivity = it },
-                        modifierLocks = modifierLocks,
-                        onModifierLocksChange = { modifierLocks = it },
-                        altTextSize = altTextSize,
-                        onAltTextSizeChange = { altTextSize = it },
-                        longPressMs = longPressMs,
-                        onLongPressMsChange = { longPressMs = it },
-                        suggestionsEnabled = suggestionsEnabled,
-                        onSuggestionsEnabledChange = { suggestionsEnabled = it },
-                        keepKeySize = keepKeySize,
-                        onKeepKeySizeChange = { keepKeySize = it },
-                        modifierDrag = modifierDrag,
-                        onModifierDragChange = { modifierDrag = it },
-                        exitBehavior = exitBehavior,
-                        onExitBehaviorChange = { exitBehavior = it },
-                        language = language,
-                        onLanguageChange = onLanguageChange,
-                        onDisconnect = onDisconnect,
-                        onBack = { mode = lastControlMode },
+                        onOpenSettings = onOpenSettings,
                     )
                 }
             }
@@ -259,12 +211,12 @@ fun ControlRoot(
                 onRememberChange = { exitRemember = it },
                 onBackground = {
                     showExitDialog = false
-                    if (exitRemember) exitBehavior = ExitChoice.Background
+                    if (exitRemember) store?.saveExitBehavior(ExitChoice.Background)
                     activity?.moveTaskToBack(true)
                 },
                 onQuit = {
                     showExitDialog = false
-                    if (exitRemember) exitBehavior = ExitChoice.Quit
+                    if (exitRemember) store?.saveExitBehavior(ExitChoice.Quit)
                     onDisconnect?.invoke()
                     activity?.finish()
                 },
@@ -306,5 +258,7 @@ private fun PreviewKeyboardWithSuggestions() {
 @Preview(name = "设置页 · 横屏", widthDp = 800, heightDp = 360, showBackground = true)
 @Composable
 private fun PreviewSettingsPage() {
-    ControlRoot(initialMode = ControlMode.Settings)
+    Box(modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(UiBgTop, UiBgBottom)))) {
+        SettingsScreen(language = "zh", onLanguageChange = {}, onBack = {})
+    }
 }

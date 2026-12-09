@@ -1,8 +1,8 @@
 <resources>
-    <string name="app_name">AXON</string>
+    <string name="app_name">BedCC</string>
     <string name="remote_desktop_control">Control remoto de escritorio</string>
-    <string name="remote_mouse">Mouse remoto</string>
-    <string name="connect_instructions">Conéctate por USB, Wi-Fi o Bluetooth\npara controlar tu escritorio</string>
+    <string name="remote_mouse">Teclado y ratón remotos</string>
+    <string name="connect_instructions">Conéctate por Wi-Fi o USB\npara controlar tu escritorio</string>
     <string name="connect_to_desktop">Conectar al escritorio</string>
     <string name="qr_instructions">Alinea el código QR dentro del recuadro</string>
     <string name="requesting_camera">Solicitando acceso a la cámara...</string>
@@ -48,18 +48,20 @@
     <string name="right_click">Clic derecho</string>
     <string name="guide_title">Guía de Conexión</string>
     <string name="guide_wifi_title">Conexión por Wi-Fi</string>
-    <string name="guide_wifi_step">1. Conecta tu teléfono y tu PC a la misma red Wi-Fi.\n2. Inicia el servidor de Axon en tu PC.\n3. Escanea el código QR que se muestra en la terminal de la PC o escribe la IP manualmente en la app.</string>
+    <string name="guide_wifi_step">1. Conecta el teléfono y el PC a la misma red Wi-Fi.\n2. Ejecuta el servidor Axon en el PC; la terminal muestra un código de emparejamiento y un QR.\n3. En la app, escanea ese QR o escribe la dirección del PC como IP:puerto junto con el código.\n4. El emparejamiento solo hace falta una vez. Después, este teléfono se identifica con su propia clave.</string>
     <string name="guide_usb_title">Conexión por USB (ADB)</string>
-    <string name="guide_usb_step">1. Conecta tu teléfono a la PC usando un cable USB.\n2. Habilita la \'Depuración USB\' en las Opciones de Desarrollador del teléfono.\n3. Ejecuta el servidor Axon y presiona \'Conectar por USB\' en la app.</string>
-    <string name="guide_bt_title">Conexión por Bluetooth</string>
-    <string name="guide_bt_step">1. Vincula tu teléfono con tu PC en los ajustes de Bluetooth del sistema.\n2. Selecciona el modo Bluetooth en la app.\n3. Elige tu PC de la lista de dispositivos vinculados para conectar.</string>
+    <string name="guide_usb_step">1. Conecta el teléfono al PC con un cable USB.\n2. Activa \'Depuración USB\' en las Opciones de desarrollador.\n3. Inicia el servidor Axon; crea el túnel adb reverse automáticamente.\n4. Elige el modo USB en la app y conecta. La app usa 127.0.0.1, así que el puerto debe coincidir con el de la terminal.\n\nNota: en USB no hace falta código de emparejamiento — el cable ya es autorización física suficiente.\n\nSi falla la conexión, el túnel probablemente se cayó: pulsa R en la terminal para recrearlo. La app reutiliza el puerto recordado de tu última conexión Wi-Fi.</string>
     <string name="license_title">Licencia y Términos</string>
     <string name="license_software_title">Licencia del Software</string>
-    <string name="license_software_desc">GNU General Public License v3 (GPL v3).</string>
-    <string name="license_assets_title">Licencia de Assets y Música</string>
-    <string name="license_assets_desc">Alenia Studios Standard (CC BY 4.0 + Additional Terms).\n- Reconocimiento: Requerido a Alenia Studios.\n- Sin Reventa: Se prohíbe la redistribución o reventa independiente.\n- Sin IA: Se prohíbe el uso para entrenamiento o datasets de IA.\n- Uso Comercial: Permitido para juegos, videos y proyectos.</string>
-    <string name="license_contact_title">Contacto Oficial</string>
-    <string name="license_contact_desc">contact.aleniastudios@gmail.com</string>
+    <string name="license_software_desc">Licencia Pública General GNU v3.0 (GPL-3.0-only).
+
+Este programa es software libre: puedes redistribuirlo y/o modificarlo bajo los términos de la GPL publicada por la Free Software Foundation, en la versión 3 o cualquier versión posterior.
+
+Se distribuye con la esperanza de que sea útil, pero SIN NINGUNA GARANTÍA. Consulta el archivo LICENSE para más detalles.</string>
+    <string name="license_upstream_title">Proyecto original</string>
+    <string name="license_upstream_desc">Basado en Axon, obra original de Alenia Studios.\nLos avisos de copyright originales se conservan según exige la GPL.</string>
+    <string name="license_contact_title">Contacto</string>
+    <string name="license_contact_desc">Repositorio original: contact.aleniastudios@gmail.com\nEste fork: 242043327@qq.com</string>
     <string name="button_guide">Guía</string>
     <string name="button_license">Licencia</string>
     <string name="close_action">Cerrar</string>
@@ -104,4 +106,57 @@
     <string name="update_install_incomplete_message">La versión %1$s se descargó pero aún no está instalada. Puedes instalarla de nuevo o descargarla otra vez.</string>
     <string name="update_install_again">Instalar de nuevo</string>
     <string name="update_install_failed_message">No se pudo abrir el archivo descargado para instalarlo. Descárgalo de nuevo.</string>
+
+    <!-- Ajustes -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_disconnect">Desconectar</string>
+    <string name="settings_sensitivity">Sensibilidad del puntero</string>
+    <string name="settings_sensitivity_hint">Multiplicador aplicado al movimiento táctil antes de enviarlo al PC. Se aplica al instante.</string>
+    <string name="settings_alt_size">Tamaño del carácter alternativo</string>
+    <string name="settings_alt_size_hint">Tamaño de la letra Shift que aparece en la esquina superior izquierda de cada tecla.</string>
+    <string name="settings_longpress">Umbral de pulsación larga</string>
+    <string name="settings_longpress_hint">Cuánto hay que mantener un modificador para que cuente como pulsación sostenida.</string>
+    <string name="settings_language">Idioma</string>
+    <string name="settings_server_port">Puerto del servidor</string>
+    <string name="settings_auto_connect">Conexión automática al iniciar</string>
+    <string name="settings_auto_connect_hint">Prueba USB primero y luego la Wi-Fi ya emparejada. Si ambas fallan, vuelve a esta pantalla.</string>
+    <string name="settings_server_port_hint">El número que muestra la terminal del PC. Wi-Fi y USB lo comparten, y UDP usa el mismo.</string>
+    <string name="settings_modifier_behavior">Comportamiento de modificadores</string>
+    <string name="settings_modifier_hint">Activado = fijado (sigue activo tras un toque); Desactivado = de un solo uso.</string>
+    <string name="settings_modifier_drag">El modificador activa arrastre</string>
+    <string name="settings_modifier_drag_hint">Con Ctrl / Shift / Alt activo, deslizar en el touchpad arrastra con el botón izquierdo pulsado.</string>
+    <string name="settings_completion">Autocompletar teclas</string>
+    <string name="settings_completion_hint">Muestra combinaciones habituales bajo el teclado mientras un modificador está activo.</string>
+    <string name="settings_keep_size">Mantener tamaño de teclas</string>
+    <string name="settings_keep_size_hint">Reserva el espacio inferior cuando el autocompletado está desactivado, para no estirar las teclas.</string>
+    <string name="settings_back_behavior">Comportamiento del botón atrás</string>
+    <string name="settings_back_background">Enviar a segundo plano</string>
+    <string name="settings_back_quit">Desconectar y salir</string>
+    <string name="settings_back_ask">Preguntar siempre</string>
+    <string name="settings_back_hint">Qué hace el botón atrás en la página de ratón / teclado.</string>
+    <!-- Diálogo de salida -->
+    <string name="exit_title">Salir de Axon</string>
+    <string name="exit_message">Elige qué hacer con esta sesión. Puedes fijar la elección en Ajustes.</string>
+    <string name="exit_background">Mantener en segundo plano</string>
+    <string name="exit_quit">Desconectar y salir</string>
+    <string name="exit_remember">Recordar esta elección (no volver a preguntar)</string>
+    <string name="action_cancel">Cancelar</string>
+    <!-- Pistas del touchpad -->
+    <string name="mouse_hint_drag_locked">A R R A S T R E   F I J A D O</string>
+    <string name="mouse_hint_modifier_drag">A R R A S T R E   C O N   M O D I F .</string>
+    <string name="mouse_hint_fullscreen">T O U C H P A D   ·   Á R E A   C O M P L E T A</string>
+    <!-- Barra superior -->
+    <string name="top_target_keyboard">Teclado</string>
+    <string name="top_target_mouse">Ratón</string>
+    <!-- Nombres de teclas -->
+    <string name="key_middle">Central</string>
+    <string name="key_drag">Arrastrar</string>
+    <string name="usb_port_manual">Puerto</string>
+    <string name="usb_port_dialog_title">Puerto del servidor</string>
+    <string name="usb_port_dialog_hint">Déjalo vacío para probar %1$d–%2$d automáticamente.\nEl puerto aparece en la terminal del PC.</string>
+    <string name="usb_scan_failed">USB falló: ningún servidor respondió en %1$d–%2$d.</string>
+    <string name="usb_connect_failed">Falló la conexión USB.\n\nComprueba que el teléfono está conectado por USB con la depuración activa, pulsa R en la terminal del PC para recrear el túnel y vuelve a intentarlo.</string>
+    <string name="action_ok">Aceptar</string>
+    <string name="tagline">Controla tu PC desde la cama</string>
+    <string name="connecting">Conectando…</string>
 </resources>
