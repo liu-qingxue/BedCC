@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.sp
  * 横屏下分两列，所有修改即时生效，没有保存按钮。
  */
 @Composable
-fun ProtoSettingsPage(
+fun SettingsPage(
     sensitivity: Float,
     onSensitivityChange: (Float) -> Unit,
     modifierLocks: ModifierLockConfig,
@@ -69,17 +69,17 @@ fun ProtoSettingsPage(
             Box(
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(ProtoSurface.copy(alpha = 0.90f))
-                    .border(1.dp, ProtoBorder, CircleShape)
+                    .background(UiSurface.copy(alpha = 0.90f))
+                    .border(1.dp, UiBorder, CircleShape)
                     .clickable(onClick = onBack)
                     .padding(horizontal = 11.dp, vertical = 6.dp),
             ) {
-                Text(text = "←", color = ProtoText, fontSize = 14.sp)
+                Text(text = "←", color = UiText, fontSize = 14.sp)
             }
             Spacer(Modifier.width(12.dp))
             Text(
                 text = "设置",
-                color = ProtoText,
+                color = UiText,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
             )
@@ -93,7 +93,7 @@ fun ProtoSettingsPage(
                         .clickable(onClick = onDisconnect)
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                 ) {
-                    Text(text = "断开连接", color = ProtoText, fontSize = 12.sp)
+                    Text(text = "断开连接", color = UiText, fontSize = 12.sp)
                 }
             }
         }
@@ -107,13 +107,13 @@ fun ProtoSettingsPage(
                     .fillMaxHeight()
                     .verticalScroll(rememberScrollState()),
             ) {
-                ProtoSettingCard {
+                SettingsCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(text = "指针灵敏度", color = ProtoText, fontSize = 13.sp)
+                        Text(text = "指针灵敏度", color = UiText, fontSize = 13.sp)
                         Spacer(Modifier.weight(1f))
                         Text(
                             text = "%.2fx".format(sensitivity),
-                            color = ProtoAccent,
+                            color = UiAccent,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                         )
@@ -123,18 +123,18 @@ fun ProtoSettingsPage(
                         onValueChange = onSensitivityChange,
                         valueRange = 0.2f..3.0f,
                     )
-                    ProtoHint("触摸位移乘以该系数后发给电脑，实时生效")
+                    SettingsHint("触摸位移乘以该系数后发给电脑，实时生效")
                 }
 
                 Spacer(Modifier.height(10.dp))
 
-                ProtoSettingCard {
+                SettingsCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(text = "副字符大小", color = ProtoText, fontSize = 13.sp)
+                        Text(text = "副字符大小", color = UiText, fontSize = 13.sp)
                         Spacer(Modifier.weight(1f))
                         Text(
                             text = "%.0fsp".format(altTextSize),
-                            color = ProtoAccent,
+                            color = UiAccent,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                         )
@@ -144,16 +144,16 @@ fun ProtoSettingsPage(
                         onValueChange = onAltTextSizeChange,
                         valueRange = 7f..18f,
                     )
-                    ProtoHint("键面左上角 Shift 字符的字号")
+                    SettingsHint("键面左上角 Shift 字符的字号")
 
                     Spacer(Modifier.height(8.dp))
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(text = "长按阈值", color = ProtoText, fontSize = 13.sp)
+                        Text(text = "长按阈值", color = UiText, fontSize = 13.sp)
                         Spacer(Modifier.weight(1f))
                         Text(
                             text = "%.0f ms".format(longPressMs),
-                            color = ProtoAccent,
+                            color = UiAccent,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                         )
@@ -163,21 +163,21 @@ fun ProtoSettingsPage(
                         onValueChange = onLongPressMsChange,
                         valueRange = 150f..800f,
                     )
-                    ProtoHint("修饰键按住多久算长按（生效到松手）")
+                    SettingsHint("修饰键按住多久算长按（生效到松手）")
                 }
 
                 Spacer(Modifier.height(10.dp))
 
                 // ---- 语言（和启动页共用同一份存储）----
-                ProtoSettingCard {
+                SettingsCard {
                     Text(
                         text = "语言",
-                        color = ProtoText,
+                        color = UiText,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
                     )
                     Spacer(Modifier.height(8.dp))
-                    ProtoSegmented(
+                    SettingsSegmented(
                         options = listOf(
                             "中文" to (language == "zh"),
                             "English" to (language == "en"),
@@ -205,14 +205,14 @@ fun ProtoSettingsPage(
                     .fillMaxHeight()
                     .verticalScroll(rememberScrollState()),
             ) {
-                ProtoSettingCard {
+                SettingsCard {
                     Text(
                         text = "修饰键行为",
-                        color = ProtoText,
+                        color = UiText,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
                     )
-                    ProtoHint("开 = 锁定（点一下一直保持）；关 = 一次性（只影响下一个键）")
+                    SettingsHint("开 = 锁定（点一下一直保持）；关 = 一次性（只影响下一个键）")
                     Spacer(Modifier.height(4.dp))
                     ModifierLockRow("Shift", modifierLocks.shift) {
                         onModifierLocksChange(modifierLocks.copy(shift = it))
@@ -230,8 +230,8 @@ fun ProtoSettingsPage(
                     Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(text = "修饰键触发拖动", color = ProtoText, fontSize = 13.sp)
-                            ProtoHint("激活 Ctrl / Shift / Alt 时，触摸板滑动自动按住左键")
+                            Text(text = "修饰键触发拖动", color = UiText, fontSize = 13.sp)
+                            SettingsHint("激活 Ctrl / Shift / Alt 时，触摸板滑动自动按住左键")
                         }
                         Spacer(Modifier.width(10.dp))
                         Switch(
@@ -244,11 +244,11 @@ fun ProtoSettingsPage(
                 Spacer(Modifier.height(10.dp))
 
                 // ---- 按键补全 ----
-                ProtoSettingCard {
+                SettingsCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(text = "按键补全", color = ProtoText, fontSize = 13.sp)
-                            ProtoHint("按修饰键时在键盘下方提示常用组合键")
+                            Text(text = "按键补全", color = UiText, fontSize = 13.sp)
+                            SettingsHint("按修饰键时在键盘下方提示常用组合键")
                         }
                         Spacer(Modifier.width(10.dp))
                         Switch(
@@ -261,8 +261,8 @@ fun ProtoSettingsPage(
                         Spacer(Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(text = "保持按键尺寸", color = ProtoText, fontSize = 13.sp)
-                                ProtoHint("关闭补全时保留下方占位，按键不会被拉长")
+                                Text(text = "保持按键尺寸", color = UiText, fontSize = 13.sp)
+                                SettingsHint("关闭补全时保留下方占位，按键不会被拉长")
                             }
                             Spacer(Modifier.width(10.dp))
                             Switch(
@@ -276,15 +276,15 @@ fun ProtoSettingsPage(
                 Spacer(Modifier.height(10.dp))
 
                 // ---- 返回键行为 ----
-                ProtoSettingCard {
+                SettingsCard {
                     Text(
                         text = "返回键行为",
-                        color = ProtoText,
+                        color = UiText,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
                     )
                     Spacer(Modifier.height(8.dp))
-                    ProtoSegmented(
+                    SettingsSegmented(
                         options = listOf(
                             "退后台" to (exitBehavior == ExitChoice.Background),
                             "断开退出" to (exitBehavior == ExitChoice.Quit),
@@ -301,7 +301,7 @@ fun ProtoSettingsPage(
                         },
                     )
                     Spacer(Modifier.height(6.dp))
-                    ProtoHint("在鼠标 / 键盘页按手机返回键时的动作")
+                    SettingsHint("在鼠标 / 键盘页按手机返回键时的动作")
                 }
             }
         }
@@ -316,7 +316,7 @@ private fun ModifierLockRow(label: String, locked: Boolean, onChange: (Boolean) 
     ) {
         Text(
             text = label,
-            color = ProtoText,
+            color = UiText,
             fontSize = 13.sp,
             modifier = Modifier.weight(1f),
         )
@@ -325,30 +325,30 @@ private fun ModifierLockRow(label: String, locked: Boolean, onChange: (Boolean) 
 }
 
 @Composable
-private fun ProtoSettingCard(content: @Composable ColumnScope.() -> Unit) {
+private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(ProtoSurface)
-            .border(1.dp, ProtoBorder, RoundedCornerShape(14.dp))
+            .background(UiSurface)
+            .border(1.dp, UiBorder, RoundedCornerShape(14.dp))
             .padding(horizontal = 14.dp, vertical = 10.dp),
         content = content,
     )
 }
 
 @Composable
-private fun ProtoHint(text: String) {
+private fun SettingsHint(text: String) {
     Text(
         text = text,
-        color = ProtoTextDim.copy(alpha = 0.70f),
+        color = UiTextDim.copy(alpha = 0.70f),
         fontSize = 11.sp,
     )
 }
 
 /** 两段式选择器：点哪段选哪个 */
 @Composable
-private fun ProtoSegmented(
+private fun SettingsSegmented(
     options: List<Pair<String, Boolean>>,
     onSelect: (Int) -> Unit,
 ) {
@@ -356,8 +356,8 @@ private fun ProtoSegmented(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
-            .background(ProtoPlate)
-            .border(1.dp, ProtoBorder, RoundedCornerShape(10.dp))
+            .background(UiPlate)
+            .border(1.dp, UiBorder, RoundedCornerShape(10.dp))
             .padding(3.dp),
     ) {
         options.forEachIndexed { index, (label, selected) ->
@@ -367,7 +367,7 @@ private fun ProtoSegmented(
                     .clip(RoundedCornerShape(8.dp))
                     .background(
                         if (selected) {
-                            Brush.horizontalGradient(listOf(ProtoAccent, ProtoAccent2))
+                            Brush.horizontalGradient(listOf(UiAccent, UiAccent2))
                         } else {
                             Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
                         },
@@ -378,7 +378,7 @@ private fun ProtoSegmented(
             ) {
                 Text(
                     text = label,
-                    color = if (selected) ProtoText else ProtoTextDim,
+                    color = if (selected) UiText else UiTextDim,
                     fontSize = 12.sp,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 )

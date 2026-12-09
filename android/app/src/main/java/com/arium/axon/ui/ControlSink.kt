@@ -10,7 +10,7 @@ import com.arium.axon.network.UdpClient
  * 组合效果（Ctrl+C、Ctrl+拖动）由服务端根据「此刻哪些键按着」计算，
  * 前端不拼装任何组合字符串。
  */
-interface ProtoSink {
+interface ControlSink {
     fun move(dx: Double, dy: Double)
     fun scroll(dy: Double)
 
@@ -22,7 +22,7 @@ interface ProtoSink {
 }
 
 /** 预览用空实现 */
-object NoopSink : ProtoSink {
+object NoopSink : ControlSink {
     override fun move(dx: Double, dy: Double) = Unit
     override fun scroll(dy: Double) = Unit
     override fun button(name: String, down: Boolean) = Unit
@@ -35,7 +35,7 @@ object NoopSink : ProtoSink {
 class ClientSink(
     private val client: InputClient,
     private val udp: UdpClient? = null,
-) : ProtoSink {
+) : ControlSink {
 
     override fun move(dx: Double, dy: Double) {
         if (udp != null) udp.sendMove(dx, dy) else client.sendMove(dx, dy)

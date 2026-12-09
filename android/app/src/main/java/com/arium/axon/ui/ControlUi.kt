@@ -26,18 +26,18 @@ import android.content.Context
 import android.content.ContextWrapper
 
 // ============ 原型配色 ============
-internal val ProtoBgTop = Color(0xFF0F172A)
-internal val ProtoBgBottom = Color(0xFF020617)
-internal val ProtoSurface = Color(0xFF111827)
-internal val ProtoPlate = Color(0xFF0B1220)
-internal val ProtoKeyNormal = Color(0xFF1F2937)
-internal val ProtoKeyModifier = Color(0xFF374151)
-internal val ProtoKeyAction = Color(0xFF4B5563)
-internal val ProtoAccent = Color(0xFF3B82F6)
-internal val ProtoAccent2 = Color(0xFF8B5CF6)
-internal val ProtoText = Color(0xFFF9FAFB)
-internal val ProtoTextDim = Color(0xFF94A3B8)
-internal val ProtoBorder = Color(0xFF334155)
+internal val UiBgTop = Color(0xFF0F172A)
+internal val UiBgBottom = Color(0xFF020617)
+internal val UiSurface = Color(0xFF111827)
+internal val UiPlate = Color(0xFF0B1220)
+internal val UiKeyNormal = Color(0xFF1F2937)
+internal val UiKeyModifier = Color(0xFF374151)
+internal val UiKeyAction = Color(0xFF4B5563)
+internal val UiAccent = Color(0xFF3B82F6)
+internal val UiAccent2 = Color(0xFF8B5CF6)
+internal val UiText = Color(0xFFF9FAFB)
+internal val UiTextDim = Color(0xFF94A3B8)
+internal val UiBorder = Color(0xFF334155)
 
 /** 返回键在控制页的处理方式 */
 enum class ExitChoice {
@@ -48,7 +48,7 @@ enum class ExitChoice {
 }
 
 /** 三个同级页面，各自独占整屏 */
-enum class ProtoMode { Mouse, Keyboard, Settings }
+enum class ControlMode { Mouse, Keyboard, Settings }
 
 /** 修饰键（Shift / Ctrl / Alt / Win）按下后是只生效一次，还是锁定到下次再点 */
 enum class ModifierMode { OneShot, Lock }
@@ -72,8 +72,8 @@ data class ModifierLockConfig(
     }
 }
 
-/** 键盘页的修饰键状态，提升到 ProtoRoot，切页回到键盘时不会丢 */
-class ProtoKeyboardState {
+/** 键盘页的修饰键状态，提升到 ControlRoot，切页回到键盘时不会丢 */
+class KeyboardState {
     var shift by mutableStateOf(false)
     var ctrl by mutableStateOf(false)
     var alt by mutableStateOf(false)
@@ -84,20 +84,20 @@ class ProtoKeyboardState {
 }
 
 @Composable
-fun ProtoRoot(
-    sink: ProtoSink = NoopSink,
+fun ControlRoot(
+    sink: ControlSink = NoopSink,
     onDisconnect: (() -> Unit)? = null,
-    store: ProtoSettingsStore? = null,
+    store: SettingsStore? = null,
     language: String = "zh",
     onLanguageChange: (String) -> Unit = {},
     modifier: Modifier = Modifier,
-    initialMode: ProtoMode = ProtoMode.Mouse,
+    initialMode: ControlMode = ControlMode.Mouse,
     initialSensitivity: Float = 1.0f,
     initialSuggestionsEnabled: Boolean = false,
 ) {
     var mode by remember { mutableStateOf(initialMode) }
     // 进入设置前的页面，退出设置时回到这里
-    var lastControlMode by remember { mutableStateOf(ProtoMode.Mouse) }
+    var lastControlMode by remember { mutableStateOf(ControlMode.Mouse) }
     // 有 store（真机）就以磁盘为准，没有（预览）才用参数默认值
     var sensitivity by remember { mutableFloatStateOf(store?.sensitivity ?: initialSensitivity) }
     var modifierLocks by remember {
@@ -113,14 +113,14 @@ fun ProtoRoot(
     var exitBehavior by remember { mutableStateOf(store?.exitBehavior) }
     var showExitDialog by remember { mutableStateOf(false) }
     var exitRemember by remember { mutableStateOf(false) }
-    val kbState = remember { ProtoKeyboardState() }
+    val kbState = remember { KeyboardState() }
     val backOwner = LocalOnBackPressedDispatcherOwner.current
     val activity = LocalContext.current.findActivity()
 
     // 设置页返回上一页；控制页根据设置：直接退后台 / 断开退出 / 弹窗询问
     if (backOwner != null) {
         BackHandler {
-            if (mode == ProtoMode.Settings) {
+            if (mode == ControlMode.Settings) {
                 mode = lastControlMode
             } else {
                 when (exitBehavior) {
@@ -157,7 +157,7 @@ fun ProtoRoot(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(ProtoBgTop, ProtoBgBottom))),
+            .background(Brush.verticalGradient(listOf(UiBgTop, UiBgBottom))),
     ) {
         Column(
             modifier = Modifier
@@ -166,16 +166,16 @@ fun ProtoRoot(
                 .navigationBarsPadding(),
         ) {
             // 顶部操作条：两个控制页共用，设置按钮位置一致
-            if (mode != ProtoMode.Settings) {
-                ProtoTopBar(
+            if (mode != ControlMode.Settings) {
+                ControlTopBar(
                     mode = mode,
-                    leading = if (mode == ProtoMode.Mouse) {
+                    leading = if (mode == ControlMode.Mouse) {
                         // 鼠标页：Alt 紧跟 Shift，中键与拖动移到设置右侧
                         listOf(TopCtrl, TopShift, TopAlt)
                     } else {
                         listOf(TopCtrl, TopWin)
                     },
-                    trailing = if (mode == ProtoMode.Mouse) {
+                    trailing = if (mode == ControlMode.Mouse) {
                         listOf(TopMid, TopDrag)
                     } else {
                         listOf(TopAlt)
@@ -185,16 +185,16 @@ fun ProtoRoot(
                     altTextSize = altTextSize,
                     longPressMs = longPressMs,
                     sink = sink,
-                    onOpenSettings = { lastControlMode = mode; mode = ProtoMode.Settings },
+                    onOpenSettings = { lastControlMode = mode; mode = ControlMode.Settings },
                     onToggleMode = {
-                        mode = if (mode == ProtoMode.Mouse) ProtoMode.Keyboard else ProtoMode.Mouse
+                        mode = if (mode == ControlMode.Mouse) ControlMode.Keyboard else ControlMode.Mouse
                     },
                 )
             }
     
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 when (mode) {
-                    ProtoMode.Mouse -> ProtoMousePage(
+                    ControlMode.Mouse -> MousePage(
                         sensitivity = sensitivity,
                         dragLocked = kbState.dragLocked,
                         // Ctrl / Shift / Alt / Win 任一激活时，按下即按住左键
@@ -216,7 +216,7 @@ fun ProtoRoot(
                             sink.key("Control_L", false)
                         },
                     )
-                    ProtoMode.Keyboard -> ProtoKeyboardPage(
+                    ControlMode.Keyboard -> KeyboardPage(
                         state = kbState,
                         modifierLocks = modifierLocks,
                         altTextSize = altTextSize,
@@ -224,9 +224,9 @@ fun ProtoRoot(
                         suggestionsEnabled = suggestionsEnabled,
                         keepKeySize = keepKeySize,
                         sink = sink,
-                        onOpenSettings = { lastControlMode = mode; mode = ProtoMode.Settings },
+                        onOpenSettings = { lastControlMode = mode; mode = ControlMode.Settings },
                     )
-                    ProtoMode.Settings -> ProtoSettingsPage(
+                    ControlMode.Settings -> SettingsPage(
                         sensitivity = sensitivity,
                         onSensitivityChange = { sensitivity = it },
                         modifierLocks = modifierLocks,
@@ -254,7 +254,7 @@ fun ProtoRoot(
 
         // 退出确认（仅在「每次询问」模式下出现）
         if (showExitDialog) {
-            ProtoExitDialog(
+            ExitDialog(
                 rememberChecked = exitRemember,
                 onRememberChange = { exitRemember = it },
                 onBackground = {
@@ -288,23 +288,23 @@ internal fun Context.findActivity(): Activity? {
 @Preview(name = "鼠标页 · 横屏", widthDp = 800, heightDp = 360, showBackground = true)
 @Composable
 private fun PreviewMousePage() {
-    ProtoRoot(initialMode = ProtoMode.Mouse)
+    ControlRoot(initialMode = ControlMode.Mouse)
 }
 
 @Preview(name = "键盘页 · 横屏", widthDp = 800, heightDp = 360, showBackground = true)
 @Composable
 private fun PreviewKeyboardPage() {
-    ProtoRoot(initialMode = ProtoMode.Keyboard)
+    ControlRoot(initialMode = ControlMode.Keyboard)
 }
 
 @Preview(name = "键盘页 · 补全开启", widthDp = 800, heightDp = 360, showBackground = true)
 @Composable
 private fun PreviewKeyboardWithSuggestions() {
-    ProtoRoot(initialMode = ProtoMode.Keyboard, initialSuggestionsEnabled = true)
+    ControlRoot(initialMode = ControlMode.Keyboard, initialSuggestionsEnabled = true)
 }
 
 @Preview(name = "设置页 · 横屏", widthDp = 800, heightDp = 360, showBackground = true)
 @Composable
 private fun PreviewSettingsPage() {
-    ProtoRoot(initialMode = ProtoMode.Settings)
+    ControlRoot(initialMode = ControlMode.Settings)
 }

@@ -64,7 +64,7 @@ private class ScrollThrottle {
 }
 
 @Composable
-fun ProtoMousePage(
+fun MousePage(
     sensitivity: Float,
     dragLocked: Boolean,
     modifierActive: Boolean,
@@ -92,8 +92,8 @@ fun ProtoMousePage(
                 .weight(1f)
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(18.dp))
-                .background(ProtoPlate)
-                .border(1.dp, ProtoBorder, RoundedCornerShape(18.dp))
+                .background(UiPlate)
+                .border(1.dp, UiBorder, RoundedCornerShape(18.dp))
                 .pointerInput(dragLocked, modifierActive, effSensitivity) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
@@ -218,20 +218,20 @@ fun ProtoMousePage(
                     modifierActive -> "修 饰 键 拖 动"
                     else -> "触 摸 板 · 全 屏 接 收"
                 },
-                color = if (dragLocked || modifierActive) ProtoAccent.copy(alpha = 0.30f)
-                else ProtoTextDim.copy(alpha = 0.28f),
+                color = if (dragLocked || modifierActive) UiAccent.copy(alpha = 0.30f)
+                else UiTextDim.copy(alpha = 0.28f),
                 fontSize = 13.sp,
             )
             // 触点指示
             touchPoint?.let { pos ->
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     drawCircle(
-                        color = ProtoAccent.copy(alpha = 0.15f),
+                        color = UiAccent.copy(alpha = 0.15f),
                         radius = 44.dp.toPx(),
                         center = pos,
                     )
                     drawCircle(
-                        color = ProtoAccent.copy(alpha = 0.65f),
+                        color = UiAccent.copy(alpha = 0.65f),
                         radius = 5.dp.toPx(),
                         center = pos,
                     )
@@ -240,7 +240,7 @@ fun ProtoMousePage(
         }
 
         Spacer(Modifier.width(8.dp))
-        ProtoScrollRail(
+        ScrollRail(
             onScroll = onScroll,
             modifier = Modifier.width(62.dp).fillMaxHeight(),
         )
@@ -297,7 +297,7 @@ private fun handleTwoFinger(
 
 /** 右侧滚轮：整块区域接收上下拖拽 */
 @Composable
-private fun ProtoScrollRail(
+private fun ScrollRail(
     onScroll: (Double) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -306,7 +306,7 @@ private fun ProtoScrollRail(
         modifier = modifier
             .clip(RoundedCornerShape(24.dp))
             .background(Color.White.copy(alpha = 0.04f))
-            .border(1.dp, ProtoBorder, RoundedCornerShape(24.dp))
+            .border(1.dp, UiBorder, RoundedCornerShape(24.dp))
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -337,7 +337,7 @@ private fun ProtoScrollRail(
             var y = 0f
             while (y < size.height + gap) {
                 drawLine(
-                    color = ProtoBorder.copy(alpha = 0.30f),
+                    color = UiBorder.copy(alpha = 0.30f),
                     start = Offset(inset, y),
                     end = Offset(size.width - inset, y),
                     strokeWidth = 1f,
@@ -347,7 +347,7 @@ private fun ProtoScrollRail(
         }
         Text(
             text = "SCROLL",
-            color = ProtoTextDim.copy(alpha = 0.40f),
+            color = UiTextDim.copy(alpha = 0.40f),
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 2.sp,

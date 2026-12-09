@@ -14,13 +14,13 @@ import com.arium.axon.network.InputClient
 import com.arium.axon.network.UdpClient
 
 /**
- * 把 ProtoRoot 接到真实的 InputClient。
+ * 把 ControlRoot 接到真实的 InputClient。
  *
  * 通道选择与原 TouchpadScreen 保持一致：
  * Wi-Fi 直连（非本机、非蓝牙）时鼠标移动和滚动走 UDP，其余全部走 WebSocket。
  */
 @Composable
-fun ProtoControlScreen(
+fun ControlScreen(
     client: InputClient,
     onDisconnect: () -> Unit,
     modifier: Modifier = Modifier,
@@ -48,7 +48,7 @@ fun ProtoControlScreen(
     }
 
     val sink = remember(client, udpClient) { ClientSink(client, udpClient) }
-    val store = remember(context) { ProtoSettingsStore(context) }
+    val store = remember(context) { SettingsStore(context) }
 
     // 语言和启动页共用 axon_prefs，切换后重建 Activity 生效
     val appPrefs = remember(context) {
@@ -56,7 +56,7 @@ fun ProtoControlScreen(
     }
     var language by remember { mutableStateOf(appPrefs.getString("language", "zh") ?: "zh") }
 
-    ProtoRoot(
+    ControlRoot(
         sink = sink,
         onDisconnect = onDisconnect,
         store = store,

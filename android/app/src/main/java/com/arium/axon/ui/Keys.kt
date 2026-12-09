@@ -180,7 +180,7 @@ internal fun isModifierKey(spec: KeySpec): Boolean = when (spec.label) {
  * 背景默认全透明，只靠按下提亮和锁定描边区分状态。
  */
 @Composable
-internal fun RowScope.ProtoKey(
+internal fun RowScope.KeyButton(
     spec: KeySpec,
     active: Boolean,
     altTextSize: Float,
@@ -205,7 +205,7 @@ internal fun RowScope.ProtoKey(
 
     val targetBg = when {
         pressed -> Color.White.copy(alpha = 0.16f)
-        active -> ProtoAccent.copy(alpha = 0.78f)
+        active -> UiAccent.copy(alpha = 0.78f)
         else -> Color.Transparent
     }
     // 过渡时长稍长，避免高亮一闪而过
@@ -214,7 +214,7 @@ internal fun RowScope.ProtoKey(
         animationSpec = tween(durationMillis = 110),
         label = "key-bg",
     )
-    val borderColor = if (active) ProtoAccent else Color.White.copy(alpha = 0.06f)
+    val borderColor = if (active) UiAccent else Color.White.copy(alpha = 0.06f)
 
     Box(
         modifier = Modifier
@@ -277,7 +277,7 @@ internal fun RowScope.ProtoKey(
         spec.alt?.let { alt ->
             Text(
                 text = alt,
-                color = ProtoTextDim.copy(alpha = 0.95f),
+                color = UiTextDim.copy(alpha = 0.95f),
                 fontSize = altTextSize.sp,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier
@@ -287,7 +287,7 @@ internal fun RowScope.ProtoKey(
         }
         Text(
             text = spec.label,
-            color = ProtoText,
+            color = UiText,
             fontSize = if (spec.label.length > 2) 9.sp else 13.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
@@ -297,7 +297,7 @@ internal fun RowScope.ProtoKey(
 
         // 上滑预览：仅当该键有副字符且已越过阈值时浮出
         if (swipedUp && spec.alt != null) {
-            ProtoKeyPreview(
+            KeyPreview(
                 text = spec.alt!!,
                 highlight = true,
                 modifier = Modifier
@@ -310,7 +310,7 @@ internal fun RowScope.ProtoKey(
 
 /** 键上方弹出的预览气泡 */
 @Composable
-private fun ProtoKeyPreview(
+private fun KeyPreview(
     text: String,
     highlight: Boolean,
     modifier: Modifier = Modifier,
@@ -319,13 +319,13 @@ private fun ProtoKeyPreview(
         modifier = modifier
             .size(42.dp)
             .clip(RoundedCornerShape(10.dp))
-            .background(if (highlight) ProtoAccent else ProtoKeyModifier)
+            .background(if (highlight) UiAccent else UiKeyModifier)
             .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(10.dp)),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
-            color = ProtoText,
+            color = UiText,
             fontSize = 19.sp,
             fontWeight = FontWeight.Bold,
         )
