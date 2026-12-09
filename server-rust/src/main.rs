@@ -247,7 +247,7 @@ fn parse_args() -> Options {
                 std::process::exit(0);
             }
             "-V" | "--version" => {
-                println!("bedcc-server {}", env!("CARGO_PKG_VERSION"));
+                println!("bedcc {}", env!("CARGO_PKG_VERSION"));
                 std::process::exit(0);
             }
             other => {
@@ -266,7 +266,7 @@ fn parse_args() -> Options {
 }
 
 fn print_help() {
-    println!("bedcc-server {}", env!("CARGO_PKG_VERSION"));
+    println!("bedcc {}", env!("CARGO_PKG_VERSION"));
     println!();
     println!("用法: bedcc [选项]");
     println!();
@@ -277,6 +277,6 @@ fn print_help() {
     println!("  -h, --help          显示本帮助");
     println!("  -V, --version       显示版本");
     println!();
-    println!("界面快捷键: G 切换模式  N 选择网卡  R 重建 USB 转发  C 清屏  Q 退出");
+    println!("界面快捷键: Tab 切页  G 切换模式  N 选择网卡  R 重建 USB 转发  C 清屏  Q 退出");
     println!("默认真实注入到系统；加 --dry-run 可只看事件不注入。");
 }
