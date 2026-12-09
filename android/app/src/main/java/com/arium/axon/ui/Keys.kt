@@ -25,11 +25,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.arium.axon.R
 import kotlinx.coroutines.withTimeoutOrNull
 
 internal enum class KeyKind { Normal, Modifier, Action, Accent, Empty }
@@ -51,6 +53,9 @@ internal data class KeySpec(
     val local: Boolean = false,
     /** 走鼠标按钮通道（left / right / middle），与键盘 keycode 分开 */
     val button: String? = null,
+    /** 需要跟随语言显示时的资源 id；为空则直接用 label。
+     *  label 仍是内部标识，逻辑判断不受影响 */
+    val displayRes: Int? = null,
 )
 
 // ============ 行 1：Esc + F1~F12 + PrtSc ============
@@ -128,9 +133,21 @@ internal val TopWin = KeySpec("Win", send = "Super_L", kind = KeyKind.Modifier, 
 internal val TopSettings = KeySpec("⚙", kind = KeyKind.Action, weight = 1.2f, local = true)
 internal val TopAlt = KeySpec("Alt", send = "Alt_L", kind = KeyKind.Modifier, weight = 1.5f)
 /** 鼠标页：中键点击（浏览器开新标签 / 关标签 / 自动滚动） */
-internal val TopMid = KeySpec("中键", button = "middle", kind = KeyKind.Action, weight = 1.2f)
+internal val TopMid = KeySpec(
+    "中键",
+    button = "middle",
+    kind = KeyKind.Action,
+    weight = 1.2f,
+    displayRes = R.string.key_middle,
+)
 /** 拖动锁定：点亮后触摸板的滑动变成按住左键拖拽 */
-internal val TopDrag = KeySpec("拖动", kind = KeyKind.Action, weight = 1.2f, local = true)
+internal val TopDrag = KeySpec(
+    "拖动",
+    kind = KeyKind.Action,
+    weight = 1.2f,
+    local = true,
+    displayRes = R.string.key_drag,
+)
 
 internal val KeyboardRows: List<Pair<List<KeySpec>, Float>> = listOf(
     RowFunction to 0.82f,
@@ -288,7 +305,7 @@ internal fun RowScope.KeyButton(
             )
         }
         Text(
-            text = spec.label,
+            text = spec.displayRes?.let { stringResource(it) } ?: spec.label,
             color = UiText,
             fontSize = if (spec.label.length > 2) 9.sp else 13.sp,
             fontWeight = FontWeight.Medium,

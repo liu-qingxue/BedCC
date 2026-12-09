@@ -234,6 +234,16 @@ impl App {
                     );
                 }
             }
+            // USB 隧道是一次性的：adb server 重启、拔插、手机重开调试都会让它消失。
+            // 手机端无法自行重建（它没有执行 adb 的权限），只能由这里补上。
+            KeyCode::Char('r') | KeyCode::Char('R') => {
+                self.log.push(
+                    Fold::None,
+                    Level::Info,
+                    format!("重建 USB 转发 tcp:{}…", self.port),
+                );
+                crate::adb::setup_reverse(self.port, &self.ui);
+            }
             KeyCode::Char('c') | KeyCode::Char('C') => self.log.clear(),
             _ => {}
         }

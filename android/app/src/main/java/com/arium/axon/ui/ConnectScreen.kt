@@ -37,6 +37,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,6 +58,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.arium.axon.R
+/** USB 自动扫描的端口范围：回环连接被拒是即时的，试满也就几十毫秒 */
+private const val USB_SCAN_FIRST = 6969
+private const val USB_SCAN_LAST = 6978
+
 enum class ConnectionMode {
     WiFi, USB, Bluetooth
 }
@@ -75,7 +80,12 @@ private val SuccessColor = Color(0xFF10B981)
 @Composable
 fun ConnectScreen(
     onConnect: (String, String?) -> Unit,
+    /** port 为 null 表示自动扫描；已配对过的端口由调用方决定 */
+    onConnectUsb: (Int?) -> Unit,
     authStore: com.arium.axon.network.AuthStore,
+    /** 服务端端口：Wi-Fi 与 USB 共用，唯一真相 */
+    serverPort: Int,
+    onServerPortChange: (Int) -> Unit,
     onConnectBluetooth: (String) -> Unit = {},
     onScanQr: () -> Unit,
     onBack: () -> Unit,
@@ -87,6 +97,8 @@ fun ConnectScreen(
     // 地址整串记住（含端口），配对码不落盘：它一次性有效，存下来反而会误导
     var ipInput by remember { mutableStateOf(authStore.lastAddress) }
     var tokenInput by remember { mutableStateOf("") }
+    // USB 没有地址，但必须知道服务端端口；留空表示自动扫描
+    var showUsbPortDialog by remember { mutableStateOf(false) }
     var btMac by remember { mutableStateOf("") }
     val bluetoothAdapter = remember { BluetoothAdapter.getDefaultAdapter() }
     var bluetoothPermissionGranted by remember {
@@ -307,13 +319,20 @@ fun ConnectScreen(
                             Spacer(modifier = Modifier.height(24.dp))
                             Button(
                                 onClick = {
-                                    // 只填 IP 时补齐默认端口；写了 IP:端口 则原样使用
                                     val clean = ipInput.trim()
                                     if (clean.isEmpty()) return@Button
-                                    val host = if (clean.contains(":")) clean else "$clean:6969"
+                                    // 允许顺手写「IP:端口」，端口抽出来后统一记账
+                                    val host = clean.substringBefore(':').ifEmpty { clean }
+                                    val typedPort = clean.substringAfter(':', "")
+                                        .toIntOrNull()
+                                        ?.takeIf { it in 1..65535 }
+                                    val port = typedPort ?: serverPort
+                                    if (typedPort != null && typedPort != serverPort) {
+                                        onServerPortChange(typedPort)
+                                    }
                                     authStore.lastAddress = host
                                     onConnect(
-                                        "ws://$host/ws",
+                                        "ws://$host:$port/ws",
                                         tokenInput.trim().ifEmpty { null }
                                     )
                                 },
@@ -388,7 +407,7 @@ fun ConnectScreen(
                                 lineHeight = 18.sp
                             )
                             Button(
-                                onClick = { onConnect("ws://127.0.0.1:6969/ws", null) },
+                                onClick = { onConnectUsb(serverPort) },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(56.dp),
@@ -411,6 +430,20 @@ fun ConnectScreen(
                                 ) {
                                     Text(stringResource(id = R.string.connect_usb), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                                 }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End
+                            ) {
+                                Text(
+                                    text = stringResource(id = R.string.usb_port_manual) + "：$serverPort",
+                                    color = TextSecond,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable { showUsbPortDialog = true }
+                                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                                )
                             }
                         }
                         ConnectionMode.Bluetooth -> {
@@ -600,4 +633,78 @@ fun ConnectScreen(
             Spacer(modifier = Modifier.height(40.dp))
         }
     }
+
+    if (showUsbPortDialog) {
+        UsbPortDialog(
+            current = serverPort.toString(),
+            onDismiss = { showUsbPortDialog = false },
+            onConfirm = { value ->
+                value.toIntOrNull()?.takeIf { it in 1..65535 }?.let(onServerPortChange)
+                showUsbPortDialog = false
+            },
+        )
+    }
+}
+
+/**
+ * USB 端口输入。
+ *
+ * USB 模式下手机连的是 127.0.0.1，没有地址可填，但必须知道服务端端口。
+ * 留空表示自动扫描，用户也可以照着终端里显示的数字直接填。
+ */
+@Composable
+private fun UsbPortDialog(
+    current: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var input by remember { mutableStateOf(current) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = stringResource(id = R.string.usb_port_dialog_title),
+                color = TextPrimary,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = { value -> input = value.filter { it.isDigit() }.take(5) },
+                    placeholder = { Text("6969", color = BorderColor) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = BlueAccent,
+                        unfocusedBorderColor = BorderColor,
+                        focusedTextColor = TextPrimary,
+                        unfocusedTextColor = TextPrimary,
+                        cursorColor = BlueAccent,
+                    ),
+                    shape = RoundedCornerShape(12.dp),
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = stringResource(id = R.string.usb_port_dialog_hint, USB_SCAN_FIRST, USB_SCAN_LAST),
+                    color = TextSecond,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(input.trim()) }) {
+                Text(stringResource(id = R.string.action_ok), color = BlueAccent, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(id = R.string.action_cancel), color = TextSecond)
+            }
+        },
+        containerColor = CardBg,
+    )
 }

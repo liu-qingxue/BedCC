@@ -23,7 +23,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
+import com.arium.axon.R
 
 /**
  * 退出确认对话框。仅在「返回键行为」设为「每次询问」时出现。
@@ -54,14 +56,14 @@ internal fun ExitDialog(
                 .padding(horizontal = 22.dp, vertical = 20.dp),
         ) {
             Text(
-                text = "退出 Axon",
+                text = stringResource(R.string.exit_title),
                 color = UiText,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "选择如何处理当前会话，可在设置里固定这个选择",
+                text = stringResource(R.string.exit_message),
                 color = UiTextDim,
                 fontSize = 12.sp,
             )
@@ -69,14 +71,14 @@ internal fun ExitDialog(
 
             Row {
                 DialogButton(
-                    label = "退到后台",
+                    label = stringResource(R.string.exit_background),
                     primary = false,
                     modifier = Modifier.weight(1f),
                     onClick = onBackground,
                 )
                 Spacer(Modifier.width(10.dp))
                 DialogButton(
-                    label = "断开并退出",
+                    label = stringResource(R.string.exit_quit),
                     primary = true,
                     modifier = Modifier.weight(1f),
                     onClick = onQuit,
@@ -94,7 +96,7 @@ internal fun ExitDialog(
             ) {
                 Checkbox(checked = rememberChecked, onCheckedChange = onRememberChange)
                 Text(
-                    text = "记住本次选择（下次不再询问）",
+                    text = stringResource(R.string.exit_remember),
                     color = UiTextDim,
                     fontSize = 12.sp,
                 )
@@ -108,7 +110,7 @@ internal fun ExitDialog(
                     .clickable(onClick = onCancel)
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             ) {
-                Text(text = "取消", color = UiTextDim, fontSize = 13.sp)
+                Text(text = stringResource(R.string.action_cancel), color = UiTextDim, fontSize = 13.sp)
             }
         }
     }

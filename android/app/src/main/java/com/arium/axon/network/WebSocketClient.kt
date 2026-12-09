@@ -50,11 +50,15 @@ class WebSocketClient(
             udpPort = 0
         }
         val request = Request.Builder().url(url).build()
+        // 上一轮连接（尤其是端口扫描时的那个）可能有回调还在路上，
+        // 不取消掉就会在扫描结束后冒出一条莫名其妙的失败提示
+        webSocket?.cancel()
         webSocket = client.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 // 真正的「已连接」要等认证通过，这里不发 onConnected
             }
             override fun onMessage(webSocket: WebSocket, text: String) {
+                if (webSocket !== this@WebSocketClient.webSocket) return
                 try {
                     handleMessage(webSocket, JSONObject(text))
                 } catch (e: Exception) {
@@ -62,9 +66,13 @@ class WebSocketClient(
                 }
             }
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                if (webSocket !== this@WebSocketClient.webSocket) return
                 listener.onDisconnected()
             }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                // 端口扫描会连续建多条连接，旧连接失败时新一轮可能已开始；
+                // 只处理仍然是最新的那条，否则会弹出无法归因的错误
+                if (webSocket !== this@WebSocketClient.webSocket) return
                 listener.onError(t.message ?: "Connection Failure")
             }
         })
@@ -112,7 +120,7 @@ class WebSocketClient(
                     return
                 }
                 authStore.markPaired()
-                listener.onConnected()
+                // 认证过关，但还不算连上：真正的确认在随后的 hello
             }
 
             "authfail" -> {
@@ -124,7 +132,16 @@ class WebSocketClient(
             }
 
             "hello" -> {
+                // hello 是服务端认可连接的最终标志：
+                // Wi-Fi 走 authok → hello，USB 免鉴权直接 hello。
+                // 把「已连接」挂在这里，两条路径才都能进控制页。
+                if (json.optString("app") != "axon") {
+                    listener.onError("对面不是 Axon 服务端")
+                    webSocket.close(4004, "not axon")
+                    return
+                }
                 udpPort = json.optInt("udp", 0)
+                listener.onConnected()
             }
         }
     }

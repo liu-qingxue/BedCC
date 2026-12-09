@@ -28,7 +28,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
+import com.arium.axon.R
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.sqrt
@@ -214,9 +216,9 @@ fun MousePage(
         ) {
             Text(
                 text = when {
-                    dragLocked -> "拖 动 锁 定"
-                    modifierActive -> "修 饰 键 拖 动"
-                    else -> "触 摸 板 · 全 屏 接 收"
+                    dragLocked -> stringResource(R.string.mouse_hint_drag_locked)
+                    modifierActive -> stringResource(R.string.mouse_hint_modifier_drag)
+                    else -> stringResource(R.string.mouse_hint_fullscreen)
                 },
                 color = if (dragLocked || modifierActive) UiAccent.copy(alpha = 0.30f)
                 else UiTextDim.copy(alpha = 0.28f),

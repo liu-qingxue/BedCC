@@ -24,6 +24,7 @@ import com.arium.axon.network.WebSocketClient
 fun ControlScreen(
     client: InputClient,
     onDisconnect: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val serverIp = client.getServerIp()
@@ -70,5 +71,6 @@ fun ControlScreen(
             context.findActivity()?.recreate()
         },
         modifier = modifier,
+        onOpenSettings = onOpenSettings,
     )
 }
