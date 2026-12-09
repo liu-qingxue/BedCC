@@ -475,12 +475,12 @@ class AppUpdater(context: Context) {
 
     companion object {
         const val RELEASES_URL =
-            "https://api.github.com/repos/Kaia-Alenia/Axon/releases/latest"
-        const val APK_ASSET_NAME = "axon-android-debug.apk"
-        const val APK_FILE_NAME = "axon-update.apk"
+            "https://api.github.com/repos/liu-qingxue/BedCC/releases/latest"
+        const val APK_ASSET_NAME = "bedcc-android.apk"
+        const val APK_FILE_NAME = "bedcc-update.apk"
         const val UPDATES_DIR_NAME = "updates"
         const val APK_MIME_TYPE = "application/vnd.android.package-archive"
-        const val USER_AGENT = "Axon-Android-Updater"
+        const val USER_AGENT = "BedCC-Android-Updater"
         const val CHECK_TIMEOUT_SECONDS = 10L
         const val DOWNLOAD_BUFFER_BYTES = 8 * 1024
         const val PREFS_NAME = "axon_prefs"

@@ -36,6 +36,9 @@ class SettingsStore(context: Context) {
     /** 启动时是否自动尝试连接已配对的电脑 */
     val autoConnect: Boolean get() = prefs.getBoolean(K_AUTO_CONNECT, true)
 
+    /** 启动时是否检查 GitHub 上是否有新版本 */
+    val checkUpdates: Boolean get() = prefs.getBoolean(K_CHECK_UPDATES, true)
+
     /**
      * 服务端端口。TCP 与 UDP 共用同一个号，Wi-Fi 与 USB 也共用 ——
      * 它是服务端的属性，不是某条链路的属性。
@@ -61,6 +64,7 @@ class SettingsStore(context: Context) {
         exitBehavior: ExitChoice?,
         serverPort: Int,
         autoConnect: Boolean,
+        checkUpdates: Boolean,
     ) {
         prefs.edit()
             .putFloat(K_SENSITIVITY, sensitivity)
@@ -75,6 +79,7 @@ class SettingsStore(context: Context) {
             .putBoolean(K_MODIFIER_DRAG, modifierDrag)
             .putInt(K_SERVER_PORT, serverPort)
             .putBoolean(K_AUTO_CONNECT, autoConnect)
+            .putBoolean(K_CHECK_UPDATES, checkUpdates)
             .putInt(
                 K_EXIT_BEHAVIOR,
                 when (exitBehavior) {
@@ -113,5 +118,6 @@ class SettingsStore(context: Context) {
         const val K_EXIT_BEHAVIOR = "exit_behavior"
         const val K_SERVER_PORT = "server_port"
         const val K_AUTO_CONNECT = "auto_connect"
+        const val K_CHECK_UPDATES = "check_updates"
     }
 }

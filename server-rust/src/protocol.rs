@@ -33,6 +33,9 @@ pub enum ClientMessage {
         pubkey: String,
         code: String,
         nonce: String,
+        /// 客户端版本号，用于两端版本对比
+        #[serde(default)]
+        version: String,
     },
     /// 已配对设备的挑战应答：
     /// sig = 客户端私钥对服务端 nonce 的签名
@@ -41,6 +44,9 @@ pub enum ClientMessage {
         pubkey: String,
         sig: String,
         nonce: String,
+        /// 客户端版本号，用于两端版本对比
+        #[serde(default)]
+        version: String,
     },
 }
 
@@ -112,6 +118,47 @@ pub fn parse_udp(buf: &[u8]) -> Option<UdpPacket> {
         0 => Some(UdpPacket::Move { dx: first, dy: second }),
         1 => Some(UdpPacket::Scroll { dy: first }),
         _ => None,
+    }
+}
+
+/// 比较两个语义化版本号，只取前三段数字，忽略预发布后缀。
+/// 无法解析时返回 None，调用方应当静默跳过而不报错。
+pub fn compare_versions(a: &str, b: &str) -> Option<std::cmp::Ordering> {
+    fn parse(v: &str) -> Option<(u32, u32, u32)> {
+        let core = v.trim().trim_start_matches(['v', 'V']);
+        let core = core.split(['-', '+']).next()?;
+        let mut parts = core.split('.');
+        let major = parts.next()?.parse().ok()?;
+        let minor = parts.next().unwrap_or("0").parse().ok()?;
+        let patch = parts.next().unwrap_or("0").parse().ok()?;
+        Some((major, minor, patch))
+    }
+    Some(parse(a)?.cmp(&parse(b)?))
+}
+
+#[cfg(test)]
+mod version_tests {
+    use super::compare_versions;
+    use std::cmp::Ordering;
+
+    #[test]
+    fn compares_numeric_parts() {
+        assert_eq!(compare_versions("0.2.0", "0.1.9"), Some(Ordering::Greater));
+        assert_eq!(compare_versions("1.0.0", "1.0.0"), Some(Ordering::Equal));
+        assert_eq!(compare_versions("0.1.0", "0.10.0"), Some(Ordering::Less));
+    }
+
+    #[test]
+    fn tolerates_prefix_and_suffix() {
+        assert_eq!(compare_versions("v0.2.0", "0.2.0"), Some(Ordering::Equal));
+        assert_eq!(compare_versions("0.2.0-beta", "0.2.0"), Some(Ordering::Equal));
+        assert_eq!(compare_versions("1", "1.0.0"), Some(Ordering::Equal));
+    }
+
+    #[test]
+    fn rejects_garbage() {
+        assert_eq!(compare_versions("", "1.0.0"), None);
+        assert_eq!(compare_versions("abc", "1.0.0"), None);
     }
 }
 

@@ -159,6 +159,31 @@ async fn authenticate(
         return Err("客户端 nonce 过短，无法防止重放".into());
     }
 
+    // 版本对比只做提示，不断开连接：两端版本不一致时，
+    // 告诉用户该更新哪一边 —— 总是版本低的那一边。
+    let client_version = match &cmd {
+        ClientMessage::Pair { version, .. } | ClientMessage::Auth { version, .. } => {
+            version.clone()
+        }
+        _ => String::new(),
+    };
+    if !client_version.is_empty() {
+        let ours = env!("CARGO_PKG_VERSION");
+        match crate::protocol::compare_versions(&client_version, ours) {
+            Some(std::cmp::Ordering::Less) => ui.log(
+                Fold::None,
+                Level::Warn,
+                format!("[版本] 手机端 v{client_version} 低于电脑端 v{ours}，建议更新手机 App"),
+            ),
+            Some(std::cmp::Ordering::Greater) => ui.log(
+                Fold::None,
+                Level::Warn,
+                format!("[版本] 手机端 v{client_version} 高于电脑端 v{ours}，建议更新电脑端"),
+            ),
+            _ => {}
+        }
+    }
+
     // 锁只在同步的校验过程中持有，避免 MutexGuard 跨 await
     let (paired, peer_count) = {
         let mut guard = auth.lock().map_err(|_| "信任库被污染".to_string())?;

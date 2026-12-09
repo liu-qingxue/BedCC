@@ -75,12 +75,14 @@ fun SettingsScreen(
     var exitBehavior by remember { mutableStateOf(store.exitBehavior) }
     var serverPort by remember { mutableIntStateOf(store.serverPort) }
     var autoConnect by remember { mutableStateOf(store.autoConnect) }
+    var checkUpdates by remember { mutableStateOf(store.checkUpdates) }
 
     // 任一设置变化就整体落盘；首次进入也会执行一次，值相同，无害
     LaunchedEffect(
         sensitivity, modifierLocks, altTextSize, longPressMs,
         suggestionsEnabled, keepKeySize, modifierDrag, exitBehavior, serverPort,
         autoConnect,
+        checkUpdates,
     ) {
         store.save(
             sensitivity = sensitivity,
@@ -93,6 +95,7 @@ fun SettingsScreen(
             exitBehavior = exitBehavior,
             serverPort = serverPort,
             autoConnect = autoConnect,
+            checkUpdates = checkUpdates,
         )
     }
 
@@ -134,6 +137,8 @@ fun SettingsScreen(
                             onServerPortChange = { serverPort = it },
                             autoConnect = autoConnect,
                             onAutoConnectChange = { autoConnect = it },
+                            checkUpdates = checkUpdates,
+                            onCheckUpdatesChange = { checkUpdates = it },
                         )
                     }
                     Spacer(Modifier.width(12.dp))
@@ -176,6 +181,8 @@ fun SettingsScreen(
                         onServerPortChange = { serverPort = it },
                         autoConnect = autoConnect,
                         onAutoConnectChange = { autoConnect = it },
+                        checkUpdates = checkUpdates,
+                        onCheckUpdatesChange = { checkUpdates = it },
                     )
                     Spacer(Modifier.height(10.dp))
                     RightColumn(

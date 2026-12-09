@@ -48,9 +48,9 @@
     <string name="right_click">Clic derecho</string>
     <string name="guide_title">Guía de Conexión</string>
     <string name="guide_wifi_title">Conexión por Wi-Fi</string>
-    <string name="guide_wifi_step">1. Conecta el teléfono y el PC a la misma red Wi-Fi.\n2. Ejecuta el servidor Axon en el PC; la terminal muestra un código de emparejamiento y un QR.\n3. En la app, escanea ese QR o escribe la dirección del PC como IP:puerto junto con el código.\n4. El emparejamiento solo hace falta una vez. Después, este teléfono se identifica con su propia clave.</string>
+    <string name="guide_wifi_step">1. Conecta el teléfono y el PC a la misma red Wi-Fi.\n2. Ejecuta el servidor BedCC en el PC; la terminal muestra un código de emparejamiento y un QR.\n3. En la app, escanea ese QR o escribe la dirección del PC como IP:puerto junto con el código.\n4. El emparejamiento solo hace falta una vez. Después, este teléfono se identifica con su propia clave.</string>
     <string name="guide_usb_title">Conexión por USB (ADB)</string>
-    <string name="guide_usb_step">1. Conecta el teléfono al PC con un cable USB.\n2. Activa \'Depuración USB\' en las Opciones de desarrollador.\n3. Inicia el servidor Axon; crea el túnel adb reverse automáticamente.\n4. Elige el modo USB en la app y conecta. La app usa 127.0.0.1, así que el puerto debe coincidir con el de la terminal.\n\nNota: en USB no hace falta código de emparejamiento — el cable ya es autorización física suficiente.\n\nSi falla la conexión, el túnel probablemente se cayó: pulsa R en la terminal para recrearlo. La app reutiliza el puerto recordado de tu última conexión Wi-Fi.</string>
+    <string name="guide_usb_step">1. Conecta el teléfono al PC con un cable USB.\n2. Activa \'Depuración USB\' en las Opciones de desarrollador.\n3. Inicia el servidor BedCC; crea el túnel adb reverse automáticamente.\n4. Elige el modo USB en la app y conecta. La app usa 127.0.0.1, así que el puerto debe coincidir con el de la terminal.\n\nNota: en USB no hace falta código de emparejamiento — el cable ya es autorización física suficiente.\n\nSi falla la conexión, el túnel probablemente se cayó: pulsa R en la terminal para recrearlo. La app reutiliza el puerto recordado de tu última conexión Wi-Fi.</string>
     <string name="license_title">Licencia y Términos</string>
     <string name="license_software_title">Licencia del Software</string>
     <string name="license_software_desc">Licencia Pública General GNU v3.0 (GPL-3.0-only).
@@ -90,7 +90,7 @@ Se distribuye con la esperanza de que sea útil, pero SIN NINGUNA GARANTÍA. Con
     <string name="update_check">Buscar actualizaciones</string>
     <string name="update_checking">Buscando actualizaciones…</string>
     <string name="update_up_to_date">Tienes la última versión</string>
-    <string name="update_up_to_date_message">Ya tienes la última versión de Axon.</string>
+    <string name="update_up_to_date_message">Ya tienes la última versión de BedCC.</string>
     <string name="update_check_failed">No se pudo buscar actualizaciones</string>
     <string name="update_check_failed_message">Comprueba tu conexión e inténtalo de nuevo.</string>
     <string name="update_download_failed">La descarga falló</string>
@@ -98,7 +98,7 @@ Se distribuye con la esperanza de que sea útil, pero SIN NINGUNA GARANTÍA. Con
     <string name="update_retry">Reintentar</string>
     <string name="update_install">Instalar</string>
     <string name="update_install_permission_title">Se necesita permiso para instalar</string>
-    <string name="update_install_permission_message">Permite que Axon instale apps en los ajustes del sistema y luego toca Instalar.</string>
+    <string name="update_install_permission_message">Permite que BedCC instale apps en los ajustes del sistema y luego toca Instalar.</string>
     <string name="update_open_settings">Abrir ajustes</string>
     <string name="update_download_failed_size_message">La descarga quedó incompleta o dañada. Descárgala de nuevo.</string>
     <string name="update_download_failed_unverifiable_message">No se pudo verificar la descarga. Descárgala de nuevo.</string>
@@ -135,7 +135,7 @@ Se distribuye con la esperanza de que sea útil, pero SIN NINGUNA GARANTÍA. Con
     <string name="settings_back_ask">Preguntar siempre</string>
     <string name="settings_back_hint">Qué hace el botón atrás en la página de ratón / teclado.</string>
     <!-- Diálogo de salida -->
-    <string name="exit_title">Salir de Axon</string>
+    <string name="exit_title">Salir de BedCC</string>
     <string name="exit_message">Elige qué hacer con esta sesión. Puedes fijar la elección en Ajustes.</string>
     <string name="exit_background">Mantener en segundo plano</string>
     <string name="exit_quit">Desconectar y salir</string>
@@ -159,4 +159,9 @@ Se distribuye con la esperanza de que sea útil, pero SIN NINGUNA GARANTÍA. Con
     <string name="action_ok">Aceptar</string>
     <string name="tagline">Controla tu PC desde la cama</string>
     <string name="connecting">Conectando…</string>
+    <string name="version_server_newer">El PC tiene una versión más reciente (v%1$s). Considera actualizar la app de escritorio.</string>
+    <string name="version_app_newer">Esta app es más antigua que el PC (v%1$s). Considera actualizar la app del teléfono.</string>
+    <string name="settings_check_updates">Buscar actualizaciones al iniciar</string>
+    <string name="settings_check_updates_hint">Consulta GitHub una vez al arrancar. Desactívalo para no hacer ninguna llamada de red.</string>
+    <string name="update_check_failed_auto">No se pudo buscar actualizaciones</string>
 </resources>
