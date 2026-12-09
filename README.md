@@ -2,40 +2,40 @@
 
 <h1>Bed Computer Control</h1>
 
-**Turn your phone into a wireless keyboard and mouse for your PC.**
+**把手机变成电脑的无线键盘和鼠标。**
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Rust](https://img.shields.io/badge/Rust-1.75+-000000?logo=rust)](https://www.rust-lang.org/)
 [![Android](https://img.shields.io/badge/Android-Kotlin-3DDC84?logo=android&logoColor=white)](https://developer.android.com/)
 
-*Read this in other languages: [中文](docs/README.zh.md)*
+*其他语言：[English](docs/README.en.md)*
 
 </div>
 
 ---
 
-## What it is
+## 这是什么
 
-A phone app and a desktop server. The app sends **input events** — key down, key up, mouse move — and the server injects them into your computer as if they came from real hardware.
+一个手机 App 加一个电脑端服务端。App 发送**输入事件** —— 按键按下、按键抬起、鼠标移动 —— 服务端把它们像真实硬件一样注入到你的电脑里。
 
-There is no screen streaming, no remote desktop, no character mapping. The app never decides what `Shift+2` produces; it just reports that Shift is held and `2` was pressed. The desktop figures out the rest. That is what makes it feel native.
+没有屏幕串流，没有远程桌面，没有字符映射。App 从不决定 `Shift+2` 该打出什么，它只报告「Shift 按着」和「2 被按了一下」，剩下的交给电脑自己算。这正是它手感原生的原因。
 
-> **BedCC** is short for **Bed Computer Control** — the binary and config directory still use that name.
+> **BedCC** 是 **Bed Computer Control** 的缩写 —— 可执行文件与配置目录仍沿用这个名字。
 
-## Features
+## 特性
 
-- **State-based protocol** — keys and mouse buttons are reported as held/released, never as combined strings. Layout-independent by construction.
-- **UDP for mouse movement** — pointer motion travels over UDP so a dropped frame doesn't stall the next one. Everything else goes over WebSocket.
-- **Ed25519 pairing** — the phone holds its own keypair; the private key never leaves the device. The desktop verifies signatures, so a stranger on the same Wi-Fi cannot take control.
-- **USB and Wi-Fi** — USB through `adb reverse` for the lowest latency, Wi-Fi for convenience.
-- **Terminal UI** — live event stream, QR code for pairing, network interface picker. No config files to hand-edit.
-- **Linux and Windows** — real input injection on both, not a shim.
+- **状态式协议** —— 按键和鼠标汇报的是「按住 / 松开」，而不是拼好的字符串。从设计上就和键盘布局无关。
+- **鼠标移动走 UDP** —— 丢一帧不影响下一帧，不会拖影。其余事件全部走 WebSocket。
+- **Ed25519 配对** —— 手机自持密钥对，私钥永不离开设备。电脑验签，所以同一 Wi-Fi 下的陌生人无法接管你的电脑。
+- **USB 与 Wi-Fi** —— USB 通过 `adb reverse` 获得最低延迟，Wi-Fi 图方便。
+- **终端界面** —— 实时事件流、配对二维码、网卡选择，不用手改配置文件。
+- **Linux 与 Windows** —— 两端都是真实注入，不是模拟。
 
-## Architecture
+## 架构
 
 ```
 ┌──────────────┐   WebSocket :6969   ┌──────────────┐
-│  Android app │ ──────────────────► │    Desktop   │
+│   安卓 App    │ ──────────────────► │    电脑端     │
 │  (Compose)   │   UDP :6969         │   (Rust)     │
 │              │ ──────────────────► │              │
 └──────────────┘                     └──────┬───────┘
@@ -46,18 +46,18 @@ There is no screen streaming, no remote desktop, no character mapping. The app n
                                     └────────────────┘
 ```
 
-TCP and UDP share the same port number — they are independent protocol stacks, so there is nothing to conflict. You only ever remember one number.
+TCP 与 UDP 共用同一个端口号 —— 它们是相互独立的协议栈，不存在冲突。你只需要记住一个数字。
 
-| Path | Purpose |
+| 目录 | 作用 |
 |---|---|
-| `android/` | Compose app — event generation, gestures, settings |
-| `server-rust/` | Rust server — protocol, auth, injection, TUI |
-| `server/` | Original Go server, kept for reference only |
-| `debug/` | Test scripts for the protocol and auth flow |
+| `android/` | Compose 应用 —— 事件生成、手势、设置 |
+| `server-rust/` | Rust 服务端 —— 协议、认证、注入、终端界面 |
+| `server/` | 原型阶段的 Go 服务端，仅作参考保留 |
+| `debug/` | 协议与认证流程的测试脚本 |
 
-## Getting started
+## 开始使用
 
-### 1. Build the phone app
+### 1. 编译手机端
 
 ```bash
 cd android
@@ -65,9 +65,9 @@ cd android
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Requires JDK 17+ and the Android SDK. The app targets **Android 13 (API 33)** and above.
+需要 JDK 17+ 和 Android SDK。最低支持 **Android 13（API 33）**。
 
-### 2. Build the server
+### 2. 编译服务端
 
 ```bash
 cd server-rust
@@ -75,109 +75,108 @@ cargo build --release
 ./target/release/bedcc
 ```
 
-Cross-compiling for Windows from Linux:
+在 Linux 上交叉编译 Windows 版本：
 
 ```bash
 rustup target add x86_64-pc-windows-gnu
-# needs mingw-w64-gcc installed
+# 需要安装 mingw-w64-gcc
 cargo build --target x86_64-pc-windows-gnu --release
 ```
 
-### 3. Connect
+### 3. 连接
 
-Start the server. The terminal shows the address, the QR code, and a one-time pairing code.
+启动服务端。终端会显示地址、二维码，以及一个一次性配对码。
 
-**Wi-Fi** — scan the QR code, or type `IP:port` and the pairing code by hand.
-**USB** — enable USB debugging, plug in the cable, pick USB mode in the app. No pairing code needed; a physical cable is authorization enough.
+**Wi-Fi** —— 扫码，或者手动输入「IP:端口」和配对码。
+**USB** —— 打开 USB 调试，插上线，在 App 里选 USB 模式。不需要配对码，能插上线本身就意味着物理授权。
 
-Pairing happens once. After that the phone proves its identity with its own key every time it connects.
+配对只需一次。此后每次连接，手机都用自己的密钥证明身份。
 
-## Server usage
+## 服务端用法
 
 ```bash
-bedcc                    # default: port 6969, real injection
-bedcc --port 8080        # custom port (falls back automatically if taken)
-bedcc --dry-run          # show events, do not touch the system
-bedcc --code mycode      # fixed pairing code (debugging only)
+bedcc                    # 默认：端口 6969，真实注入
+bedcc --port 8080        # 自定义端口（被占用时自动向后找）
+bedcc --dry-run          # 只显示事件，不碰系统
+bedcc --code mycode      # 固定配对码（仅供调试）
 ```
 
-### TUI shortcuts
+### 终端快捷键
 
-| Key | Action |
+| 按键 | 作用 |
 |---|---|
-| `Tab` | Switch between event stream and QR code |
-| `G` | Toggle DryRun / real injection |
-| `N` | Pick network interface |
-| `R` | Rebuild the USB forwarding tunnel |
-| `C` | Clear the event log |
-| `Q` | Quit |
+| `Tab` | 在事件流与二维码之间切换 |
+| `G` | 切换 DryRun / 真实注入 |
+| `N` | 选择网卡 |
+| `R` | 重建 USB 转发隧道 |
+| `C` | 清空事件日志 |
+| `Q` | 退出 |
 
-`R` matters: `adb reverse` is one-shot. It disappears when the adb server restarts, when you replug the cable, or when USB debugging is toggled. The phone cannot rebuild it — only the desktop can.
+`R` 很关键：`adb reverse` 是一次性的。adb server 重启、拔插数据线、开关 USB 调试，都会让它消失。手机端没有权限重建，只能由电脑端补。
 
-### Configuration
+### 配置文件
 
-`~/.config/bedcc/config.toml` (Linux) or `%APPDATA%\bedcc\config.toml` (Windows):
+`~/.config/bedcc/config.toml`（Linux）或 `%APPDATA%\bedcc\config.toml`（Windows）：
 
 ```toml
-# Interfaces to ignore when picking the address to display.
-# Matched by name prefix.
+# 选择显示地址时要忽略的网卡，按名字前缀匹配
 ignore = ["Meta", "waydroid0", "docker0"]
 ```
 
-Defaults already exclude loopback, link-local, Clash-style fake-IP ranges, and the usual virtual interfaces. The file only exists if you want to override that.
+默认已经排除了回环、link-local、Clash 那类 fake-IP 网段，以及常见的虚拟网卡。只有想覆盖这份默认时才需要这个文件。
 
-## Security model
-
-```
-Phone                                  Desktop
-  ├─ private key  ← never transmitted   ├─ peers     (trusted public keys)
-  └─ public key   ────── sent once ───► └─ host_key  (server identity)
-```
-
-Pairing: the QR code carries a one-time code. The phone sends its public key with that code; the desktop verifies and stores the key, then rotates the code.
-
-Every subsequent connection:
+## 安全模型
 
 ```
-desktop → challenge { nonce, hostkey }
-phone   → auth { pubkey, sign(nonce), nonce' }
-desktop → authok { sign(nonce') }
-phone   → verifies the signature against the hostkey from the QR code
+手机                                    电脑
+  ├─ 私钥  ← 永不传输                   ├─ peers     （受信任的公钥）
+  └─ 公钥  ────── 只发一次 ───────────► └─ host_key  （服务端身份）
 ```
 
-The last step is what stops a man-in-the-middle: an attacker can relay traffic, but cannot produce a valid signature for `nonce'` without the desktop's private key.
+配对：二维码里带着一次性配对码。手机连同自己的公钥一起发过去，电脑校验配对码、存下公钥，然后换一个新码。
 
-USB connections skip this entirely. A connection arriving from `127.0.0.1` is treated as local — someone who can plug in a cable and authorize USB debugging already has physical access, which no token can protect against.
+此后每次连接：
 
-**Revoking access**: delete the phone's line from `~/.config/bedcc/peers`. To rotate the server identity, delete `host_key` — every phone then needs to re-scan.
+```
+电脑 → challenge { nonce, hostkey }
+手机 → auth { pubkey, sign(nonce), nonce' }
+电脑 → authok { sign(nonce') }
+手机 → 用二维码里的 hostkey 验证这个签名
+```
 
-## Troubleshooting
+最后一步是防中间人的关键：攻击者能转发流量，但没有电脑的私钥就签不出 `nonce'`。
 
-**USB does not connect.** The forwarding tunnel is missing. Press `R` in the server TUI. Check that `adb devices` shows your device as `device` and not `unauthorized`.
+USB 连接完全跳过这套流程。来自 `127.0.0.1` 的连接被视为本地 —— 能插上线并授权 USB 调试的人已经拥有物理访问权，那是任何 token 都防不住的东西。
 
-**"Computer identity differs from last time."** The server's `host_key` changed (reinstall, new machine, or deleted config). If you did not do that, treat it as suspicious. To accept the new key, clear the stored host key in the app.
+**撤销授权**：从 `~/.config/bedcc/peers` 里删掉对应那行。想更换服务端身份，删掉 `host_key`，之后所有手机都要重新扫码。
 
-**Scanning succeeds but the connection is refused.** The phone and server disagree on the protocol version. Update both.
+## 故障排查
 
-**Keys work but the mouse does not move.** UDP is being blocked. The client falls back to WebSocket automatically only when it knows UDP is unavailable; if the port is firewalled the packets just vanish. Check your firewall for the server port.
+**USB 连不上。** 转发隧道没了。在服务端终端按 `R`。确认 `adb devices` 里你的设备显示为 `device` 而不是 `unauthorized`。
 
-**Windows: some keys do nothing.** `SendInput` is filtered by some applications, notably games with anti-cheat. The server logs `[inject] key code N has no virtual key` if the mapping is missing.
+**提示「电脑身份与上次不一致」。** 服务端的 `host_key` 变了（重装、换机器、删了配置）。如果不是你做的，当作可疑信号处理。确认无误后，在 App 里清除已存的电脑公钥。
 
-**Windows: garbled text or broken QR code.** You are not in Windows Terminal. Install it — the server re-launches itself in a maximized Windows Terminal when double-clicked, but falls back to the legacy console if `wt.exe` is absent.
+**扫码成功但连接被拒。** 手机与服务端的协议版本对不上，两端都更新一下。
 
-## License
+**按键有效但鼠标不动。** UDP 被拦了。客户端只有在明确知道 UDP 不可用时才会回落到 WebSocket，端口被防火墙静默丢弃时它并不知道。检查防火墙对服务端端口的放行。
 
-GPL-3.0-only. See [LICENSE](LICENSE) for the full text and [NOTICE](NOTICE) for copyright and upstream attribution.
+**Windows：某些键没反应。** `SendInput` 会被部分程序过滤，尤其是带反作弊的游戏。如果是对应关系缺失，服务端会打印 `[注入] 键码 N 在 Windows 上没有对应虚拟键`。
+
+**Windows：文字乱码或二维码糊掉。** 你不在 Windows Terminal 里。装一个 —— 双击启动时服务端会自动在最大化的 Windows Terminal 里重启自己，但 `wt.exe` 不存在时只能退回旧控制台。
+
+## 许可证
+
+GPL-3.0-only。完整条文见 [LICENSE](../LICENSE)，版权与上游署名见 [NOTICE](../NOTICE)。
 
 ```
 BedCC  Copyright (C) 2026  Liu Qingxue <242043327@qq.com>
 ```
 
-### Upstream
+### 上游项目
 
-Based on [Axon](https://github.com/Kaia-Alenia/Axon) by Alenia Studios, also released under GPL v3. Original copyright notices are retained as the license requires.
+本项目基于 [Axon](https://github.com/Kaia-Alenia/Axon)，原作者 Alenia Studios，同样以 GPL v3 发布。依据许可证要求，保留原始版权声明。
 
-The upstream project ships audio and artwork under a separate license (Alenia Studios Standard, CC BY 4.0 + Additional Terms). **None of those assets are included in this fork** — there are no audio files and no bundled artwork beyond the standard Android launcher icon — so that license does not apply here.
+上游项目附带的音频与美术素材采用另一套许可（Alenia Studios Standard，CC BY 4.0 + 附加条款）。**这些素材并未包含在本 fork 中** —— 仓库里没有任何音频文件，除 Android 启动器图标外也没有附带美术资源 —— 因此那套条款不适用于本项目。
 
 ---
 
@@ -185,6 +184,6 @@ The upstream project ships audio and artwork under a separate license (Alenia St
 
 **BedCC** · [242043327@qq.com](mailto:242043327@qq.com)
 
-Upstream: [contact.aleniastudios@gmail.com](mailto:contact.aleniastudios@gmail.com)
+上游仓库：[contact.aleniastudios@gmail.com](mailto:contact.aleniastudios@gmail.com)
 
 </div>
