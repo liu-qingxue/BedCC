@@ -134,12 +134,35 @@ else
     warn "未安装 mingw-w64-gcc，跳过 Windows 产物"
 fi
 
-say "编译 Android APK"
-(cd "$ROOT/android" && ./gradlew :app:assembleDebug --offline -q)
+say "编译 Android APK（release，未签名）"
+(cd "$ROOT/android" && ./gradlew :app:assembleRelease -q)
 
-# ---- 收集产物：名字必须与更新逻辑里的常量一致 ----
-say "整理产物到 dist/"
 mkdir -p "$DIST"
+
+# ---- 签名 ----
+# 不放在 Gradle 里：那样密码得写进 properties 或环境变量，总归要落盘。
+# apksigner 会交互式提示输入，密码只在内存里停几秒。
+KEYSTORE="${BEDCC_KEYSTORE:-/home/liuqingxue/secret/andriod-signature-key/BedCC/bedcc-release.jks}"
+KEY_ALIAS="${BEDCC_KEY_ALIAS:-bedcc}"
+
+[ -f "$KEYSTORE" ] || die "找不到密钥文件：$KEYSTORE
+可用 BEDCC_KEYSTORE 环境变量指定路径"
+
+APKSIGNER=$(ls -1 "${ANDROID_HOME:-$HOME/Android/Sdk}"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
+[ -n "$APKSIGNER" ] || die "找不到 apksigner，检查 Android SDK 的 build-tools"
+
+say "签名 APK（会提示输入密钥密码）"
+"$APKSIGNER" sign \
+    --ks "$KEYSTORE" \
+    --ks-key-alias "$KEY_ALIAS" \
+    --out "$DIST/bedcc-android.apk" \
+    "$ROOT/android/app/build/outputs/apk/release/app-release-unsigned.apk"
+
+# 确认签名真的上去了，免得发一个装不上的包出去
+"$APKSIGNER" verify --print-certs "$DIST/bedcc-android.apk" | head -2
+
+# ---- 收集其余产物：名字必须与更新逻辑里的常量一致 ----
+say "整理服务端产物到 dist/"
 
 install_artifact() {
     local src="$1" dst="$2"
@@ -156,9 +179,6 @@ if [ -f "$ROOT/server-rust/target/x86_64-pc-windows-gnu/release/bedcc.exe" ]; th
     install_artifact "$ROOT/server-rust/target/x86_64-pc-windows-gnu/release/bedcc.exe" \
                      "bedcc-windows-x86_64.exe"
 fi
-
-install_artifact "$ROOT/android/app/build/outputs/apk/debug/app-debug.apk" \
-                 "bedcc-android.apk"
 
 if [ "$DRY_RUN" -eq 1 ]; then
     say "dry-run：产物已生成于 dist/，未推送"

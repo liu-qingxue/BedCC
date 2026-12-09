@@ -48,3 +48,6 @@ __pycache__/
 
 # 发布产物
 dist/
+
+# 密码
+/android/keystore.properties
