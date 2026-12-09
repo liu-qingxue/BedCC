@@ -45,3 +45,6 @@ server-rust/target/
 # Python 缓存
 __pycache__/
 *.pyc
+
+# 发布产物
+dist/

@@ -18,6 +18,7 @@ mod tui;
 mod tui_log;
 mod tui_view;
 mod udp;
+mod update;
 mod ws;
 
 use std::sync::atomic::AtomicUsize;
@@ -37,6 +38,8 @@ const PORT_SCAN_LIMIT: u16 = 50;
 #[tokio::main]
 async fn main() {
     console::init();
+    // 清理上一次更新留下的 .old；失败无所谓，属于尽力而为
+    update::cleanup_stale();
     let opts = parse_args();
     let start_port = opts.port;
 
@@ -277,6 +280,6 @@ fn print_help() {
     println!("  -h, --help          显示本帮助");
     println!("  -V, --version       显示版本");
     println!();
-    println!("界面快捷键: Tab 切页  G 切换模式  N 选择网卡  R 重建 USB 转发  C 清屏  Q 退出");
+    println!("界面快捷键: Tab 切页  G 切换模式  N 选择网卡  U 检查更新  R 重建 USB 转发  C 清屏  Q 退出");
     println!("默认真实注入到系统；加 --dry-run 可只看事件不注入。");
 }
