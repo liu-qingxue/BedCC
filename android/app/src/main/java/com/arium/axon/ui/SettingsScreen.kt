@@ -71,7 +71,6 @@ fun SettingsScreen(
     var longPressMs by remember { mutableFloatStateOf(store.longPressMs) }
     var suggestionsEnabled by remember { mutableStateOf(store.suggestionsEnabled) }
     var keepKeySize by remember { mutableStateOf(store.keepKeySize) }
-    var modifierDrag by remember { mutableStateOf(store.modifierDrag) }
     var exitBehavior by remember { mutableStateOf(store.exitBehavior) }
     var serverPort by remember { mutableIntStateOf(store.serverPort) }
     var autoConnect by remember { mutableStateOf(store.autoConnect) }
@@ -80,7 +79,7 @@ fun SettingsScreen(
     // 任一设置变化就整体落盘；首次进入也会执行一次，值相同，无害
     LaunchedEffect(
         sensitivity, modifierLocks, altTextSize, longPressMs,
-        suggestionsEnabled, keepKeySize, modifierDrag, exitBehavior, serverPort,
+        suggestionsEnabled, keepKeySize, exitBehavior, serverPort,
         autoConnect,
         checkUpdates,
     ) {
@@ -91,7 +90,6 @@ fun SettingsScreen(
             longPressMs = longPressMs,
             suggestionsEnabled = suggestionsEnabled,
             keepKeySize = keepKeySize,
-            modifierDrag = modifierDrag,
             exitBehavior = exitBehavior,
             serverPort = serverPort,
             autoConnect = autoConnect,
@@ -151,8 +149,6 @@ fun SettingsScreen(
                         RightColumn(
                             modifierLocks = modifierLocks,
                             onModifierLocksChange = { modifierLocks = it },
-                            modifierDrag = modifierDrag,
-                            onModifierDragChange = { modifierDrag = it },
                             suggestionsEnabled = suggestionsEnabled,
                             onSuggestionsEnabledChange = { suggestionsEnabled = it },
                             keepKeySize = keepKeySize,
@@ -188,8 +184,6 @@ fun SettingsScreen(
                     RightColumn(
                         modifierLocks = modifierLocks,
                         onModifierLocksChange = { modifierLocks = it },
-                        modifierDrag = modifierDrag,
-                        onModifierDragChange = { modifierDrag = it },
                         suggestionsEnabled = suggestionsEnabled,
                         onSuggestionsEnabledChange = { suggestionsEnabled = it },
                         keepKeySize = keepKeySize,

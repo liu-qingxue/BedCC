@@ -123,8 +123,6 @@
     <string name="settings_server_port_hint">电脑终端上显示的那个数字。Wi-Fi 与 USB 共用它，UDP 也走同一个端口。</string>
     <string name="settings_modifier_behavior">修饰键行为</string>
     <string name="settings_modifier_hint">开 = 锁定（点一下一直保持）；关 = 一次性（只影响下一个键）</string>
-    <string name="settings_modifier_drag">修饰键触发拖动</string>
-    <string name="settings_modifier_drag_hint">激活 Ctrl / Shift / Alt 时，触摸板滑动自动按住左键</string>
     <string name="settings_completion">按键补全</string>
     <string name="settings_completion_hint">按修饰键时在键盘下方提示常用组合键</string>
     <string name="settings_keep_size">保持按键尺寸</string>
@@ -143,7 +141,6 @@
     <string name="action_cancel">取消</string>
     <!-- 鼠标页提示 -->
     <string name="mouse_hint_drag_locked">拖 动 锁 定</string>
-    <string name="mouse_hint_modifier_drag">修 饰 键 拖 动</string>
     <string name="mouse_hint_fullscreen">触 摸 板 · 全 屏 接 收</string>
     <!-- 顶部条 -->
     <string name="top_target_keyboard">键盘</string>

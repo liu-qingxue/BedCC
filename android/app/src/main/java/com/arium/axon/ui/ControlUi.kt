@@ -106,7 +106,6 @@ fun ControlRoot(
     val longPressMs = store?.longPressMs ?: 350f
     val suggestionsEnabled = store?.suggestionsEnabled ?: initialSuggestionsEnabled
     val keepKeySize = store?.keepKeySize ?: true
-    val modifierDrag = store?.modifierDrag ?: true
     val exitBehavior = store?.exitBehavior
     var showExitDialog by remember { mutableStateOf(false) }
     var exitRemember by remember { mutableStateOf(false) }
@@ -141,39 +140,13 @@ fun ControlRoot(
                 .statusBarsPadding()
                 .navigationBarsPadding(),
         ) {
-            // 顶部操作条：两个控制页共用，设置按钮位置一致
-            ControlTopBar(
-                    mode = mode,
-                    leading = if (mode == ControlMode.Mouse) {
-                        // 鼠标页：Alt 紧跟 Shift，中键与拖动移到设置右侧
-                        listOf(TopCtrl, TopShift, TopAlt)
-                    } else {
-                        listOf(TopCtrl, TopWin)
-                    },
-                    trailing = if (mode == ControlMode.Mouse) {
-                        listOf(TopMid, TopDrag)
-                    } else {
-                        listOf(TopAlt)
-                    },
-                    state = kbState,
-                    modifierLocks = modifierLocks,
-                    altTextSize = altTextSize,
-                    longPressMs = longPressMs,
-                    sink = sink,
-                    onOpenSettings = onOpenSettings,
-                    onToggleMode = {
-                        mode = if (mode == ControlMode.Mouse) ControlMode.Keyboard else ControlMode.Mouse
-                    },
-                )
-
+            // 顶部按钮条放到底部：拇指持机时下沿好够，而且顶部让给补全区，
+            // 误触到系统状态栏的风险也小。
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 when (mode) {
                     ControlMode.Mouse -> MousePage(
                         sensitivity = sensitivity,
                         dragLocked = kbState.dragLocked,
-                        // Ctrl / Shift / Alt / Win 任一激活时，按下即按住左键
-                        modifierActive = modifierDrag && (kbState.ctrl || kbState.shift ||
-                            kbState.alt || kbState.win),
                         onMove = { dx, dy -> sink.move(dx, dy) },
                         onScroll = { sink.scroll(it) },
                         onClick = { name ->
@@ -202,6 +175,31 @@ fun ControlRoot(
                     )
                 }
             }
+
+            // 底部操作条：两个控制页共用，设置按钮位置一致
+            ControlTopBar(
+                    mode = mode,
+                    leading = if (mode == ControlMode.Mouse) {
+                        // 鼠标页：Alt 紧跟 Shift，中键与拖动移到设置右侧
+                        listOf(TopCtrl, TopShift, TopAlt)
+                    } else {
+                        listOf(TopCtrl, TopWin)
+                    },
+                    trailing = if (mode == ControlMode.Mouse) {
+                        listOf(TopMid, TopDrag)
+                    } else {
+                        listOf(TopAlt)
+                    },
+                    state = kbState,
+                    modifierLocks = modifierLocks,
+                    altTextSize = altTextSize,
+                    longPressMs = longPressMs,
+                    sink = sink,
+                    onOpenSettings = onOpenSettings,
+                    onToggleMode = {
+                        mode = if (mode == ControlMode.Mouse) ControlMode.Keyboard else ControlMode.Mouse
+                    },
+                )
         }
 
         // 退出确认（仅在「每次询问」模式下出现）

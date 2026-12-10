@@ -123,8 +123,6 @@ It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; 
     <string name="settings_server_port_hint">The port shown in the PC terminal. Wi-Fi and USB share it; the server also uses it for UDP.</string>
     <string name="settings_modifier_behavior">Modifier behavior</string>
     <string name="settings_modifier_hint">On = locked (stays active after one tap); Off = one-shot (affects only the next key).</string>
-    <string name="settings_modifier_drag">Modifier triggers drag</string>
-    <string name="settings_modifier_drag_hint">While Ctrl / Shift / Alt is active, sliding on the touchpad drags with the left button held.</string>
     <string name="settings_completion">Key completion</string>
     <string name="settings_completion_hint">Show common key combinations below the keyboard while a modifier is held.</string>
     <string name="settings_keep_size">Keep key size</string>
@@ -143,7 +141,6 @@ It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; 
     <string name="action_cancel">Cancel</string>
     <!-- 鼠标页提示 -->
     <string name="mouse_hint_drag_locked">D R A G   L O C K E D</string>
-    <string name="mouse_hint_modifier_drag">M O D I F I E R   D R A G</string>
     <string name="mouse_hint_fullscreen">T O U C H P A D   ·   F U L L   A R E A</string>
     <!-- 顶部条 -->
     <string name="top_target_keyboard">Keyboard</string>

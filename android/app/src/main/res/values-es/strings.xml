@@ -123,8 +123,6 @@ Se distribuye con la esperanza de que sea útil, pero SIN NINGUNA GARANTÍA. Con
     <string name="settings_server_port_hint">El número que muestra la terminal del PC. Wi-Fi y USB lo comparten, y UDP usa el mismo.</string>
     <string name="settings_modifier_behavior">Comportamiento de modificadores</string>
     <string name="settings_modifier_hint">Activado = fijado (sigue activo tras un toque); Desactivado = de un solo uso.</string>
-    <string name="settings_modifier_drag">El modificador activa arrastre</string>
-    <string name="settings_modifier_drag_hint">Con Ctrl / Shift / Alt activo, deslizar en el touchpad arrastra con el botón izquierdo pulsado.</string>
     <string name="settings_completion">Autocompletar teclas</string>
     <string name="settings_completion_hint">Muestra combinaciones habituales bajo el teclado mientras un modificador está activo.</string>
     <string name="settings_keep_size">Mantener tamaño de teclas</string>
@@ -143,7 +141,6 @@ Se distribuye con la esperanza de que sea útil, pero SIN NINGUNA GARANTÍA. Con
     <string name="action_cancel">Cancelar</string>
     <!-- Pistas del touchpad -->
     <string name="mouse_hint_drag_locked">A R R A S T R E   F I J A D O</string>
-    <string name="mouse_hint_modifier_drag">A R R A S T R E   C O N   M O D I F .</string>
     <string name="mouse_hint_fullscreen">T O U C H P A D   ·   Á R E A   C O M P L E T A</string>
     <!-- Barra superior -->
     <string name="top_target_keyboard">Teclado</string>

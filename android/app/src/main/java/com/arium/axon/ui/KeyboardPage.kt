@@ -48,6 +48,24 @@ fun KeyboardPage(
     val hasBottomArea = suggestionsEnabled || keepKeySize
 
     Column(modifier = modifier.fillMaxSize()) {
+        // ---- 顶部补全区 ----
+        // 三条分支：开启补全 / 关闭但占位 / 关闭且不占位（按键拉长）
+        when {
+            suggestionsEnabled -> SuggestionBar(
+                items = DefaultSuggestions,
+                onPick = { label ->
+                    // 占位：整串先当键名发出，第三阶段由后端拆解为组合
+                    sink.key(label, true)
+                    sink.key(label, false)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(SuggestionBarHeight)
+                    .padding(start = 8.dp, end = 8.dp, top = 6.dp),
+            )
+            keepKeySize -> Spacer(Modifier.height(SuggestionBarHeight + 6.dp).fillMaxWidth())
+        }
+
         // ---- 键盘主体 ----
         Row(
             modifier = Modifier
@@ -56,8 +74,8 @@ fun KeyboardPage(
                 .padding(
                     start = 8.dp,
                     end = 8.dp,
-                    top = 4.dp,
-                    bottom = if (hasBottomArea) 2.dp else 8.dp,
+                    top = if (hasBottomArea) 2.dp else 6.dp,
+                    bottom = 4.dp,
                 ),
         ) {
             Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
@@ -79,24 +97,6 @@ fun KeyboardPage(
                     }
                 }
             }
-        }
-
-        // ---- 底部补全区 ----
-        // 三条分支：开启补全 / 关闭但占位 / 关闭且不占位（按键拉长）
-        when {
-            suggestionsEnabled -> SuggestionBar(
-                items = DefaultSuggestions,
-                onPick = { label ->
-                    // 占位：整串先当键名发出，第三阶段由后端拆解为组合
-                    sink.key(label, true)
-                    sink.key(label, false)
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(SuggestionBarHeight)
-                    .padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
-            )
-            keepKeySize -> Spacer(Modifier.height(SuggestionBarHeight + 8.dp).fillMaxWidth())
         }
     }
 }

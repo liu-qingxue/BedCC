@@ -39,8 +39,6 @@ import kotlin.math.sqrt
 private const val BASE_SENSITIVITY = 2.2f
 /** 单指移动的发送间隔 */
 private const val MOVE_INTERVAL_MS = 16L
-/** 两次点击的间隔阈值，小于它算双击 */
-private const val DOUBLE_TAP_MS = 300L
 /** 判定为拖动的累计距离 */
 private const val DRAG_THRESHOLD_PX = 8f
 /** 双指滚动每格累积距离 */
@@ -69,7 +67,6 @@ private class ScrollThrottle {
 fun MousePage(
     sensitivity: Float,
     dragLocked: Boolean,
-    modifierActive: Boolean,
     onMove: (Double, Double) -> Unit,
     onScroll: (Double) -> Unit,
     onClick: (String) -> Unit,
@@ -79,7 +76,6 @@ fun MousePage(
 ) {
     val acc = remember { MoveAccumulator() }
     val scrollClock = remember { ScrollThrottle() }
-    var lastTapTime by remember { mutableStateOf(0L) }
     var touchPoint by remember { mutableStateOf<Offset?>(null) }
     val effSensitivity = BASE_SENSITIVITY * sensitivity
 
@@ -96,18 +92,18 @@ fun MousePage(
                 .clip(RoundedCornerShape(18.dp))
                 .background(UiPlate)
                 .border(1.dp, UiBorder, RoundedCornerShape(18.dp))
-                .pointerInput(dragLocked, modifierActive, effSensitivity) {
+                .pointerInput(dragLocked, effSensitivity) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val downTime = System.currentTimeMillis()
-                        val isDoubleTap = downTime - lastTapTime < DOUBLE_TAP_MS
                         touchPoint = down.position
                         var pointerId = down.id
                         var totalDist = 0f
                         var isDrag = false
-                        // 按下的瞬间就按住左键的三种情况：
-                        //   拖动锁定 / 修饰键激活（Ctrl/Shift/Alt 拖选）/ 双击后拖拽
-                        var leftHeld = dragLocked || modifierActive
+                        // 唯一能按住左键的来源：拖动按钮。
+                        // 修饰键与触控板完全解耦 —— 想框选就开拖动 + 按 Ctrl，
+                        // 而不是让「Ctrl 按下」隐式变成「左键按住」。
+                        var leftHeld = dragLocked
                         if (leftHeld) onButton("left", true)
 
                         var twoFingerMode: String? = null
@@ -132,13 +128,11 @@ fun MousePage(
                                         twoFingerTapCandidate &&
                                             twoFingerMaxMove < 15f && duration < 300 -> {
                                             onClick("right")
-                                            lastTapTime = System.currentTimeMillis()
                                         }
                                         // 单指轻点 = 左键
                                         !isDrag && !twoFingerUsed &&
                                             duration < 200 && totalDist < 15f -> {
                                             onClick("left")
-                                            lastTapTime = System.currentTimeMillis()
                                         }
                                     }
                                 }
@@ -193,11 +187,6 @@ fun MousePage(
                                     totalDist += step
                                     if (totalDist > DRAG_THRESHOLD_PX) {
                                         isDrag = true
-                                        // 双击后拖动 = 按住左键
-                                        if (isDoubleTap && !leftHeld) {
-                                            leftHeld = true
-                                            onButton("left", true)
-                                        }
                                     }
                                     acc.dx += delta.x * effSensitivity
                                     acc.dy += delta.y * effSensitivity
@@ -215,12 +204,9 @@ fun MousePage(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = when {
-                    dragLocked -> stringResource(R.string.mouse_hint_drag_locked)
-                    modifierActive -> stringResource(R.string.mouse_hint_modifier_drag)
-                    else -> stringResource(R.string.mouse_hint_fullscreen)
-                },
-                color = if (dragLocked || modifierActive) UiAccent.copy(alpha = 0.30f)
+                text = if (dragLocked) stringResource(R.string.mouse_hint_drag_locked)
+                else stringResource(R.string.mouse_hint_fullscreen),
+                color = if (dragLocked) UiAccent.copy(alpha = 0.30f)
                 else UiTextDim.copy(alpha = 0.28f),
                 fontSize = 13.sp,
             )

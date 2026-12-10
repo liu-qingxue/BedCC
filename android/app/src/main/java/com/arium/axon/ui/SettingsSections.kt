@@ -176,8 +176,6 @@ internal fun LeftColumn(
 internal fun RightColumn(
     modifierLocks: ModifierLockConfig,
     onModifierLocksChange: (ModifierLockConfig) -> Unit,
-    modifierDrag: Boolean,
-    onModifierDragChange: (Boolean) -> Unit,
     suggestionsEnabled: Boolean,
     onSuggestionsEnabledChange: (Boolean) -> Unit,
     keepKeySize: Boolean,
@@ -205,16 +203,6 @@ internal fun RightColumn(
         }
         SettingsSwitchRow("Win", modifierLocks.win) {
             onModifierLocksChange(modifierLocks.copy(win = it))
-        }
-
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = stringResource(R.string.settings_modifier_drag), color = UiText, fontSize = 13.sp)
-                SettingsHint(stringResource(R.string.settings_modifier_drag_hint))
-            }
-            Spacer(Modifier.width(10.dp))
-            Switch(checked = modifierDrag, onCheckedChange = onModifierDragChange)
         }
     }
 
