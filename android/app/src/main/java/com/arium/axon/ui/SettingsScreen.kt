@@ -60,6 +60,7 @@ fun SettingsScreen(
     onLanguageChange: (String) -> Unit,
     onBack: () -> Unit,
     onDisconnect: (() -> Unit)? = null,
+    onOpenKeyEditor: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -154,6 +155,7 @@ fun SettingsScreen(
                             keepKeySize = keepKeySize,
                             onKeepKeySizeChange = { keepKeySize = it },
                             exitBehavior = exitBehavior,
+                            onOpenKeyEditor = onOpenKeyEditor,
                             onExitBehaviorChange = { exitBehavior = it },
                         )
                     }
@@ -190,6 +192,7 @@ fun SettingsScreen(
                         onKeepKeySizeChange = { keepKeySize = it },
                         exitBehavior = exitBehavior,
                         onExitBehaviorChange = { exitBehavior = it },
+                        onOpenKeyEditor = onOpenKeyEditor,
                     )
                 }
             }

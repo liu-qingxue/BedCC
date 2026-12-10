@@ -29,6 +29,8 @@ import com.arium.axon.theme.AxonTheme
 import com.arium.axon.ui.ConnectScreen
 import com.arium.axon.ui.ConnectingScreen
 import com.arium.axon.ui.ControlMode
+import com.arium.axon.ui.KeyEditorScreen
+import com.arium.axon.ui.SettingsStore
 import com.arium.axon.ui.ControlScreen
 import com.arium.axon.ui.QrScannerScreen
 import com.arium.axon.ui.SettingsScreen
@@ -49,7 +51,9 @@ enum class AppScreen {
     Connect,
     Scan,
     Control,
-    Settings
+    Settings,
+    /** 键盘槽位编辑页：只显示键盘，点任意槽位即可改绑 */
+    KeyEditor
 }
 
 /** Normalises a stored / system language tag to "es", "en" or "zh". */
@@ -133,6 +137,7 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
                     } else {
                         ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                     }
+                    AppScreen.KeyEditor -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                     else -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                 }
             }
@@ -256,6 +261,12 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
                                     )
                                 }
                             }
+                            AppScreen.KeyEditor -> {
+                                KeyEditorScreen(
+                                    store = remember { SettingsStore(applicationContext) },
+                                    onBack = { currentScreen = AppScreen.Settings },
+                                )
+                            }
                             AppScreen.Settings -> {
                                 Box(
                                     modifier = Modifier
@@ -282,6 +293,9 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
                                             } else {
                                                 AppScreen.Start
                                             }
+                                        },
+                                        onOpenKeyEditor = {
+                                            currentScreen = AppScreen.KeyEditor
                                         },
                                         onDisconnect = activeClient?.let { client ->
                                             {

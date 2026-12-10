@@ -1,5 +1,6 @@
 package com.arium.axon.ui
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -109,13 +110,13 @@ class RealKeyboardLayoutTest {
 
     @Test
     fun `键盘布局通过校验`() {
-        BedccKeyboard.validate()
+        buildKeyboard(DefaultSlots).validate()
     }
 
     @Test
     fun `↑ 与 ↓ 在同一列`() {
-        val up = BedccKeyboard.keys.first { it.spec.label == "↑" }
-        val down = BedccKeyboard.keys.first { it.spec.label == "↓" }
+        val up = buildKeyboard(DefaultSlots).keys.first { it.spec.label == "↑" }
+        val down = buildKeyboard(DefaultSlots).keys.first { it.spec.label == "↓" }
         assertTrue(
             "↑ 在 ${up.start}，↓ 在 ${down.start}，两者必须同列",
             up.start == down.start && up.span == down.span,
@@ -124,9 +125,54 @@ class RealKeyboardLayoutTest {
 
     @Test
     fun `Enter 是 L 形且不与 ↑ 重叠`() {
-        val enter = BedccKeyboard.keys.first { it.spec.label == "Enter" }
-        val up = BedccKeyboard.keys.first { it.spec.label == "↑" }
+        val enter = buildKeyboard(DefaultSlots).keys.first { it.spec.label == "Enter" }
+        val up = buildKeyboard(DefaultSlots).keys.first { it.spec.label == "↑" }
         assertTrue("Enter 必须声明为 L 形", enter.lShapeBottomRatio != null)
         assertTrue("Enter 与 ↑ 的实际形状不能重叠", !enter.overlaps(up))
+    }
+}
+
+/** 槽位配置接进布局后，几何与内容都要符合约定 */
+class SlotKeyboardTest {
+
+    private val layout = buildKeyboard(DefaultSlots)
+
+    private fun keyAt(row: Int, start: Float) =
+        layout.keys.firstOrNull { it.row == row && kotlin.math.abs(it.start - start) < 0.01f }
+
+    @Test
+    fun `F 行槽位按配置生成`() {
+        assertEquals("Ins", keyAt(0, 1f)?.spec?.label)
+        assertEquals("PrtSc", keyAt(0, 7f)?.spec?.label)
+        // 第 7~9 格是空的
+        (8..10).forEach { i ->
+            assertEquals(
+                "第 ${i - 1} 格应为空槽",
+                KeyKind.Empty,
+                keyAt(0, i.toFloat())?.spec?.kind,
+            )
+        }
+        assertEquals("F11", keyAt(0, 11f)?.spec?.label)
+        assertEquals("F12", keyAt(0, 12f)?.spec?.label)
+    }
+
+    @Test
+    fun `空槽位不影响几何`() {
+        // 把 F 行全部清空，布局形状必须完全不变
+        val empty = buildKeyboard(SlotConfig())
+        assertEquals(layout.keys.size, empty.keys.size)
+        layout.keys.zip(empty.keys).forEach { (a, b) ->
+            assertEquals(a.row, b.row)
+            assertEquals(a.start, b.start, 0.0001f)
+            assertEquals(a.span, b.span, 0.0001f)
+        }
+    }
+
+    @Test
+    fun `字母键带上方向上滑绑定`() {
+        val q = layout.keys.first { it.spec.label == "q" }
+        assertEquals("F1", q.spec.dirUp?.label)
+        val p = layout.keys.first { it.spec.label == "p" }
+        assertEquals("F10", p.spec.dirUp?.label)
     }
 }

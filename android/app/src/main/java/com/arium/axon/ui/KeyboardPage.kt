@@ -34,7 +34,7 @@ private val DefaultSuggestions = listOf(
 )
 
 @Composable
-fun KeyboardPage(
+internal fun KeyboardPage(
     state: KeyboardState,
     modifierLocks: ModifierLockConfig,
     altTextSize: Float,
@@ -43,7 +43,10 @@ fun KeyboardPage(
     keepKeySize: Boolean,
     sink: ControlSink,
     onOpenSettings: () -> Unit,
+    layout: KeyboardLayout,
     modifier: Modifier = Modifier,
+    editing: Boolean = false,
+    onSlotClick: (String) -> Unit = {},
 ) {
     val hasBottomArea = suggestionsEnabled || keepKeySize
 
@@ -74,7 +77,7 @@ fun KeyboardPage(
                 .padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 4.dp),
         ) {
             KeyGrid(
-                layout = BedccKeyboard,
+                layout = layout,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             ) { pos, cellModifier ->
                 KeyCell(
@@ -87,6 +90,9 @@ fun KeyboardPage(
                     onOpenSettings = onOpenSettings,
                     modifier = cellModifier.fillMaxSize(),
                     lShapeBottomRatio = pos.lShapeBottomRatio,
+                    slotId = pos.slotId,
+                    editing = editing,
+                    onSlotClick = onSlotClick,
                 )
             }
 
@@ -94,9 +100,11 @@ fun KeyboardPage(
 
             // 右侧槽位区：4 行 × 2 列（阶段二改成可配置）
             Column(modifier = Modifier.width(110.dp).fillMaxHeight()) {
+                var slotIndex = 0
                 FunctionColumn.forEach { row ->
                     Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
                         row.forEach { spec ->
+                            val slotId = Slots.sideColumn(slotIndex)
                             KeyCell(
                                 spec = spec,
                                 state = state,
@@ -106,7 +114,11 @@ fun KeyboardPage(
                                 sink = sink,
                                 onOpenSettings = onOpenSettings,
                                 modifier = Modifier.weight(spec.weight).fillMaxHeight(),
+                                slotId = slotId,
+                                editing = editing,
+                                onSlotClick = onSlotClick,
                             )
+                            slotIndex++
                         }
                     }
                 }

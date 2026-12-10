@@ -1,9 +1,14 @@
 package com.arium.axon.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -182,7 +187,27 @@ internal fun RightColumn(
     onKeepKeySizeChange: (Boolean) -> Unit,
     exitBehavior: ExitChoice?,
     onExitBehaviorChange: (ExitChoice?) -> Unit,
+    onOpenKeyEditor: () -> Unit,
 ) {
+    SettingsCard {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .clickable(onClick = onOpenKeyEditor)
+                .padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = "键盘布局", color = UiText, fontSize = 13.sp)
+                SettingsHint("点格子改绑，空槽位可填新键，支持组合键")
+            }
+            Text(text = "编辑 →", color = UiAccent, fontSize = 13.sp)
+        }
+    }
+
+    Spacer(Modifier.height(10.dp))
+
     SettingsCard {
         Text(
             text = stringResource(R.string.settings_modifier_behavior),

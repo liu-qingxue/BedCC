@@ -104,6 +104,15 @@ private fun dispatch(
         return
     }
 
+    // 槽位绑定：可能是组合键（如 Ctrl+C），按序列依次操作
+    spec.binding?.let { binding ->
+        binding.modifiers.forEach { sink.key(it, true) }
+        sink.key(binding.primaryKey, true)
+        sink.key(binding.primaryKey, false)
+        binding.modifiers.reversed().forEach { sink.key(it, false) }
+        return
+    }
+
     // 上滑 = Shift + 主键。前端不发任何字符，大小写由服务端根据 Shift 拼合。
     if (swipedUp && spec.alt != null) {
         sink.key("Shift_L", true)
@@ -145,11 +154,17 @@ internal fun KeyCell(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     lShapeBottomRatio: Float? = null,
+    slotId: String? = null,
+    editing: Boolean = false,
+    onSlotClick: (String) -> Unit = {},
 ) {
     val modName = modifierProtocolName(spec.label)
     KeyButton(
         modifier = modifier,
         lShapeBottomRatio = lShapeBottomRatio,
+        slotId = slotId,
+        editing = editing,
+        onSlotClick = onSlotClick,
         spec = spec,
         active = isActive(spec, state),
         altTextSize = altTextSize,

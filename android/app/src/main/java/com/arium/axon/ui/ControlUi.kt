@@ -113,8 +113,11 @@ fun ControlRoot(
     val suggestionsEnabled = store?.suggestionsEnabled ?: initialSuggestionsEnabled
     val keepKeySize = store?.keepKeySize ?: true
     val exitBehavior = store?.exitBehavior
-    // 布局自检：不自洽就直接失败，而不是画出错位的键盘
-    remember { BedccKeyboard.validateInDebug() }
+    // 布局由槽位配置生成。空槽位也会占位，几何形状不随内容变化。
+    val slots = store?.slotConfig ?: DefaultSlots
+    val keyboardLayout = remember(slots) { buildKeyboard(slots) }
+    // 自检：不自洽就直接失败，而不是画出错位的键盘
+    remember(keyboardLayout) { keyboardLayout.validateInDebug() }
     var showExitDialog by remember { mutableStateOf(false) }
     var exitRemember by remember { mutableStateOf(false) }
     val kbState = remember { KeyboardState() }
@@ -197,6 +200,7 @@ fun ControlRoot(
                         keepKeySize = keepKeySize,
                         sink = sink,
                         onOpenSettings = onOpenSettings,
+                        layout = keyboardLayout,
                     )
                 }
             }

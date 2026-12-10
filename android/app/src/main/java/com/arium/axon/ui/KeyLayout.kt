@@ -37,6 +37,8 @@ internal data class KeyPos(
     val start: Float,
     val span: Float,
     val rowSpan: Int = 1,
+    /** 非空表示这是一个可配置槽位，值是它的稳定标识（"f0"、"r3" 等） */
+    val slotId: String? = null,
     /**
      * 非空表示 L 形键：跨行的最后一行只占右侧这个比例。
      * Enter 是 0.5 —— 上半全宽，下半只有右半。
@@ -204,34 +206,52 @@ private val NumberRow = listOf(
 )
 
 /** 行 2：Tab + QWERTY，收在 12.0 —— 右边 12~14 是 Enter 的上半 */
-private val QRow = listOf(KeySpec("Tab", kind = KeyKind.Action, weight = 1.5f)) +
-    "qwertyuiop".map { KeySpec(it.toString(), it.uppercase(), weight = 1.05f) }
+private fun qRow(slots: SlotConfig): List<KeySpec> =
+    listOf(KeySpec("Tab", kind = KeyKind.Action, weight = 1.5f)) +
+        "qwertyuiop".map { slots.directional(it.toString()).copy(weight = 1.05f) }
 
-internal val BedccKeyboard: KeyboardLayout = KeyboardLayout(
+/**
+ * 由槽位配置生成布局。
+ *
+ * 槽位是「可变部分」，位置是「不可变部分」：
+ * 无论槽位填什么，键盘的几何形状都完全一样，不会因为某个槽位空了
+ * 就整体塌一块。这也是把 KeyPos 和 KeyBinding 分开的原因。
+ */
+internal fun buildKeyboard(slots: SlotConfig): KeyboardLayout = KeyboardLayout(
     rowWeights = listOf(0.82f, 1f, 1f, 1f, 1f),
     keys = buildList {
-        // 行 0：Esc + 12 个空槽（阶段二改成可配置）
+        // 行 0：Esc + 12 个槽位
         add(KeyPos(KeySpec("Esc", send = "Escape", kind = KeyKind.Action), 0, 0f, 1f))
-        repeat(12) { add(KeyPos(EmptyKey, 0, 1f + it, 1f)) }
+        repeat(12) { i ->
+            add(
+                KeyPos(
+                    spec = slots.toSpec(Slots.functionRow(i)),
+                    row = 0,
+                    start = 1f + i,
+                    span = 1f,
+                    slotId = Slots.functionRow(i),
+                )
+            )
+        }
 
         // 行 1：14 个等宽键铺满整行
         addAll(rowKeys(1, NumberRow))
 
         // 行 2：Tab + 字母，到 12.0 为止
-        addAll(rowKeys(2, QRow))
+        addAll(rowKeys(2, qRow(slots)))
 
-        // 行 3：CAP + 字母 + 空格 + ↑，↑ 落在 12.0~13.0
+        // 行 3：CAP + 字母 + 空格 + ↑
         add(KeyPos(KeySpec("CAP", send = "CapsLock", kind = KeyKind.Action), 3, 0f, 1.7f))
         "asdfghjkl".forEachIndexed { i, ch ->
-            add(KeyPos(KeySpec(ch.toString(), ch.uppercase()), 3, 1.7f + i, 1f))
+            add(KeyPos(slots.directional(ch.toString()), 3, 1.7f + i, 1f))
         }
         add(KeyPos(KeySpec("␣", send = "space", kind = KeyKind.Action), 3, 10.7f, 1.3f))
         add(KeyPos(KeySpec("↑", send = "Up", kind = KeyKind.Modifier), 3, 12f, 1f))
 
-        // 行 4：Shift + 字母 + ← ↓ →，↓ 也落在 12.0~13.0
+        // 行 4：Shift + 字母 + ← ↓ →
         add(KeyPos(KeySpec("Shift", send = "Shift_L", kind = KeyKind.Modifier), 4, 0f, 2.4f))
         "zxcvbnm".forEachIndexed { i, ch ->
-            add(KeyPos(KeySpec(ch.toString(), ch.uppercase()), 4, 2.4f + i * 1.2286f, 1.2286f))
+            add(KeyPos(slots.directional(ch.toString()), 4, 2.4f + i * 1.2286f, 1.2286f))
         }
         add(KeyPos(KeySpec("←", send = "Left", kind = KeyKind.Modifier), 4, 11f, 1f))
         add(KeyPos(KeySpec("↓", send = "Down", kind = KeyKind.Modifier), 4, 12f, 1f))
@@ -241,14 +261,32 @@ internal val BedccKeyboard: KeyboardLayout = KeyboardLayout(
         add(
             KeyPos(
                 spec = KeySpec("Enter", send = "Return", kind = KeyKind.Accent),
-                row = 2,
-                start = 12f,
-                span = 2f,
-                rowSpan = 2,
+                row = 2, start = 12f, span = 2f, rowSpan = 2,
                 lShapeBottomRatio = 0.5f,
             )
         )
     },
+)
+
+/** 槽位内容转成键规格；空槽用 EmptyKey 占位 */
+private fun SlotConfig.toSpec(slotId: String): KeySpec {
+    val binding = this[slotId] ?: return EmptyKey
+    return KeySpec(
+        label = binding.label,
+        send = binding.primaryKey,
+        kind = if (binding.modifiers.isEmpty()) KeyKind.Action else KeyKind.Accent,
+        binding = binding,
+    )
+}
+
+/** 字母键带上四个方向的副槽 */
+private fun SlotConfig.directional(label: String): KeySpec = KeySpec(
+    label = label,
+    alt = this[Slots.direction(label, SwipeDir.Up)]?.label,
+    dirUp = this[Slots.direction(label, SwipeDir.Up)],
+    dirDown = this[Slots.direction(label, SwipeDir.Down)],
+    dirLeft = this[Slots.direction(label, SwipeDir.Left)],
+    dirRight = this[Slots.direction(label, SwipeDir.Right)],
 )
 
 /** 启动时自检：布局不自洽直接失败，而不是画出错位的键盘 */

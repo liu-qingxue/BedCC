@@ -14,6 +14,10 @@ class SettingsStore(context: Context) {
 
     val sensitivity: Float get() = prefs.getFloat(K_SENSITIVITY, 1.0f)
 
+    /** 键盘槽位配置。改动由编辑页写入，这里只负责读写 */
+    val slotConfig: SlotConfig
+        get() = SlotCodec.decode(prefs.getString(K_SLOT_CONFIG, null))
+
     val modifierLocks: ModifierLockConfig
         get() = ModifierLockConfig(
             shift = prefs.getBoolean(K_LOCK_SHIFT, false),
@@ -51,6 +55,11 @@ class SettingsStore(context: Context) {
             2 -> ExitChoice.Quit
             else -> null
         }
+
+    /** 只写槽位配置，不触碰其它设置 */
+    fun saveSlotConfig(config: SlotConfig) {
+        prefs.edit().putString(K_SLOT_CONFIG, SlotCodec.encode(config)).apply()
+    }
 
     fun save(
         sensitivity: Float,
@@ -111,6 +120,7 @@ class SettingsStore(context: Context) {
         const val K_LONG_PRESS_MS = "long_press_ms"
         const val K_SUGGESTIONS = "suggestions_enabled"
         const val K_KEEP_KEY_SIZE = "keep_key_size"
+        const val K_SLOT_CONFIG = "slot_config"
         const val K_EXIT_BEHAVIOR = "exit_behavior"
         const val K_SERVER_PORT = "server_port"
         const val K_AUTO_CONNECT = "auto_connect"
