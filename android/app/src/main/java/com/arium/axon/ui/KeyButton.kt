@@ -71,6 +71,10 @@ internal fun KeyButton(
     onDirectionEdit: (String, SwipeDir) -> Unit = { _, _ -> },
     /** 使用模式下四向滑动：执行该方向的副键 */
     onDirectionGesture: (SwipeDir) -> Unit = {},
+    /** 滑到没配置副键的方向：交给上层引导去编辑 */
+    onEmptyDirection: (SwipeDir) -> Unit = {},
+    /** 这个键是否支持四向手势。即使四个方向全空也要参与方向判定 */
+    directionEnabled: Boolean = false,
 ) {
     // 空槽位：画一圈虚线提示「这里可以填」，同时必须产生布局节点 ——
     // 自定义 Layout 靠 measurables 与 keys 的索引一一对应，
@@ -121,6 +125,8 @@ internal fun KeyButton(
     val hasAlt = spec.alt != null
     val hasDirs = spec.dirUp != null || spec.dirDown != null ||
         spec.dirLeft != null || spec.dirRight != null
+    // 四个方向全空也要参与方向判定，否则永远走不到「引导去编辑」那条路
+    val swipesEnabled = hasDirs || hasAlt || directionEnabled
     val shape = RoundedCornerShape(7.dp)
 
     val targetBg = when {
@@ -256,31 +262,46 @@ internal fun KeyButton(
                             waitForUpOrCancellation()
                             onHoldEnd()
                         }
-                    } else if (hasDirs || hasAlt) {
-                        // 有副键：按下不发，松手时按位移方向决定触发哪一个。
-                        // 斜着滑也能判定 —— 看主轴，取绝对值大的那个分量。
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                            val dx = change.position.x - down.position.x
-                            val dy = change.position.y - down.position.y
-                            if (dx * dx + dy * dy > swipeThreshold * swipeThreshold) {
-                                val now = if (abs(dx) > abs(dy)) {
-                                    if (dx > 0) SwipeDir.Right else SwipeDir.Left
+                    } else if (swipesEnabled) {
+                        // 三态手势：点击 / 四向滑动 / 长按。
+                        // 先给 longPressMs 的窗口判断前两种；窗口内没抬起也没滑，
+                        // 就转入按住模式，把按键交还给「按住」语义。
+                        val timedOut = withTimeoutOrNull(longPressMs.toLong()) {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == down.id }
+                                    ?: return@withTimeoutOrNull false
+                                val dx = change.position.x - down.position.x
+                                val dy = change.position.y - down.position.y
+                                if (dx * dx + dy * dy > swipeThreshold * swipeThreshold) {
+                                    val now = if (abs(dx) > abs(dy)) {
+                                        if (dx > 0) SwipeDir.Right else SwipeDir.Left
+                                    } else {
+                                        if (dy > 0) SwipeDir.Down else SwipeDir.Up
+                                    }
+                                    dir = now
+                                    activeDir = now
                                 } else {
-                                    if (dy > 0) SwipeDir.Down else SwipeDir.Up
+                                    // 退回原点：预览消失，同时取消这次执行
+                                    activeDir = null
+                                    dir = null
                                 }
-                                dir = now
-                                activeDir = now
-                            } else {
-                                // 退回原点：预览消失，同时取消这次执行 ——
-                                // 必须滑出去并在外面松手才算数
-                                activeDir = null
-                                dir = null
+                                up = dir == SwipeDir.Up
+                                swipedUp = up
+                                if (!change.pressed) return@withTimeoutOrNull false
                             }
-                            up = dir == SwipeDir.Up
-                            swipedUp = up
-                            if (!change.pressed) break
+                            @Suppress("UNREACHABLE_CODE")
+                            false
+                        }
+
+                        if (timedOut == null) {
+                            // 窗口内既没抬起也没滑出去 = 长按
+                            handledAsHold = true
+                            activeDir = null
+                            dir = null
+                            onHoldStart()
+                            waitForUpOrCancellation()
+                            onHoldEnd()
                         }
                     } else {
                         // 无副字符且非修饰键：完全忠实，按下 down，松开发 up
@@ -295,13 +316,12 @@ internal fun KeyButton(
                     activeDir = null
                     if (!handledAsHold) {
                         val chosen = dir
-                        if (chosen != null && spec.hasDirectionBinding(chosen)) {
-                            onDirectionGesture(chosen)
-                        } else if (chosen == null) {
-                            // 没滑动 = 普通点击
-                            onGesture(false)
+                        when {
+                            chosen == null -> onGesture(false)   // 没滑动 = 普通点击
+                            spec.hasDirectionBinding(chosen) -> onDirectionGesture(chosen)
+                            // 滑到空方向：不发送任何键，交给上层引导去编辑
+                            else -> onEmptyDirection(chosen)
                         }
-                        // 滑了但那个方向没绑副键：什么都不发，避免误触
                     }
                 }
             },

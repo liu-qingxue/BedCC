@@ -318,8 +318,12 @@ internal fun KeyboardLayout.validateInDebug() {
  * 其余固定键（Esc、Tab、方向键、F 行槽位等）不开放副键。
  */
 internal fun supportsDirectionSlots(spec: KeySpec, slotId: String?): Boolean {
-    // 右侧槽位区：r0..r7
-    if (slotId != null) return slotId.startsWith("r")
+    if (slotId != null) {
+        // 右侧槽位区：既是大槽位又是小槽位。
+        // 前提是主键已经填了 —— 连主键都没有的格子，配副键没有意义。
+        if (!slotId.startsWith("r")) return false
+        return spec.kind != KeyKind.Empty
+    }
     val label = spec.label
     if (label.length != 1) return false
     return label[0].isDigit() || label[0] in 'a'..'z'

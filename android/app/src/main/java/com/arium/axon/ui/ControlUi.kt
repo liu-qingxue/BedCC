@@ -102,6 +102,8 @@ fun ControlRoot(
     onOpenSettings: () -> Unit = {},
     /** 点空槽位：跳到编辑页并直接打开该槽位 */
     onEditSlot: (String) -> Unit = {},
+    /** 滑到空方向：跳到编辑页并直接打开那个方向的编辑器 */
+    onEditDirection: (String, SwipeDir) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
     mode: ControlMode = ControlMode.Mouse,
     onModeChange: (ControlMode) -> Unit = {},
@@ -214,6 +216,8 @@ fun ControlRoot(
                         layout = keyboardLayout,
                         slots = slots,
                         onEditSlot = onEditSlot,
+                        // 可编辑性已在 KeyCell 里判过，这里直接转
+                        onEmptyDirection = onEditDirection,
                     )
                 }
             }

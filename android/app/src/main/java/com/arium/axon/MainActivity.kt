@@ -31,6 +31,7 @@ import com.arium.axon.ui.ConnectingScreen
 import com.arium.axon.ui.ControlMode
 import com.arium.axon.ui.KeyEditorScreen
 import com.arium.axon.ui.SettingsStore
+import com.arium.axon.ui.Slots
 import com.arium.axon.ui.ControlScreen
 import com.arium.axon.ui.QrScannerScreen
 import com.arium.axon.ui.SettingsScreen
@@ -262,6 +263,10 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
                                         onModeChange = { controlMode = it },
                                         onEditSlot = { slot ->
                                             pendingSlot = slot
+                                            currentScreen = AppScreen.KeyEditor
+                                        },
+                                        onEditDirection = { keyLabel, dir ->
+                                            pendingSlot = Slots.direction(keyLabel, dir)
                                             currentScreen = AppScreen.KeyEditor
                                         },
                                     )

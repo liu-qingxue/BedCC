@@ -177,12 +177,32 @@ class DirectionScopeTest {
     }
 
     @Test
-    fun `右侧槽位开放`() {
+    fun `填了主键的右侧槽位开放副键`() {
         (0..7).forEach { i ->
             assertTrue(
-                "r$i 应开放副键",
-                supportsDirectionSlots(KeySpec("x"), Slots.sideColumn(i)),
+                "r$i 填了主键后应开放副键",
+                supportsDirectionSlots(KeySpec("x", kind = KeyKind.Action), Slots.sideColumn(i)),
             )
+        }
+    }
+
+    /** 右侧槽位既是主键槽又是副键槽，主键没填时不该谈副键 */
+    @Test
+    fun `空的右侧槽位不开放副键`() {
+        (0..7).forEach { i ->
+            assertTrue(
+                "r$i 为空时不应开放副键",
+                !supportsDirectionSlots(EmptyKey, Slots.sideColumn(i)),
+            )
+        }
+    }
+
+    @Test
+    fun `默认配置的右侧槽位开放副键`() {
+        val layout = buildKeyboard(DefaultSlots)
+        layout.keys.filter { it.slotId?.startsWith("r") == true }.forEach { pos ->
+            assertTrue("${pos.slotId} 应有内容", pos.spec.kind != KeyKind.Empty)
+            assertTrue("${pos.slotId} 应开放副键", supportsDirectionSlots(pos.spec, pos.slotId))
         }
     }
 

@@ -28,6 +28,7 @@ fun ControlScreen(
     mode: ControlMode,
     onModeChange: (ControlMode) -> Unit,
     onEditSlot: (String) -> Unit,
+    onEditDirection: (String, SwipeDir) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val serverIp = client.getServerIp()
@@ -78,5 +79,6 @@ fun ControlScreen(
         mode = mode,
         onModeChange = onModeChange,
         onEditSlot = onEditSlot,
+        onEditDirection = onEditDirection,
     )
 }

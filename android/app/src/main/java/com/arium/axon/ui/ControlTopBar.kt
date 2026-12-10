@@ -223,15 +223,25 @@ internal fun KeyCell(
     editing: Boolean = false,
     onSlotClick: (String) -> Unit = {},
     onDirectionEdit: (String, SwipeDir) -> Unit = { _, _ -> },
+    onEmptyDirection: (String, SwipeDir) -> Unit = { _, _ -> },
 ) {
+    val dirsSupported = supportsDirectionSlots(spec, slotId)
     val modName = modifierProtocolName(spec.label)
     KeyButton(
         modifier = modifier,
         lShapeBottomRatio = lShapeBottomRatio,
         slotId = slotId,
         editing = editing,
+        directionEnabled = dirsSupported,
         onSlotClick = onSlotClick,
         onDirectionEdit = onDirectionEdit,
+        // 在 KeyCell 里判断：只有这里同时握着 spec 和 slotId。
+        // 上游拿 label 去 layout 里找是找不到右侧槽位的 —— 那 8 格不在网格里。
+        onEmptyDirection = { dir ->
+            if (supportsDirectionSlots(spec, slotId)) {
+                onEmptyDirection(slotId ?: spec.label, dir)
+            }
+        },
         // 滑动触发副键：一次完整的按下+松开
         onDirectionGesture = { dir ->
             val binding = when (dir) {

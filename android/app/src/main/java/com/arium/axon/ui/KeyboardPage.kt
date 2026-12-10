@@ -51,6 +51,8 @@ internal fun KeyboardPage(
     /** 控制页点空槽位时，带着槽位 id 跳到编辑页 */
     onEditSlot: (String) -> Unit = onSlotClick,
     onDirectionEdit: (String, SwipeDir) -> Unit = { _, _ -> },
+    /** 控制页滑到空方向：带着键名与方向跳编辑页 */
+    onEmptyDirection: (String, SwipeDir) -> Unit = { _, _ -> },
 ) {
     val hasBottomArea = suggestionsEnabled || keepKeySize
 
@@ -98,6 +100,7 @@ internal fun KeyboardPage(
                     editing = editing,
                     onSlotClick = onEditSlot,
                     onDirectionEdit = onDirectionEdit,
+                    onEmptyDirection = onEmptyDirection,
                 )
             }
 
@@ -123,6 +126,8 @@ internal fun KeyboardPage(
                                 slotId = slotId,
                                 editing = editing,
                                 onSlotClick = onSlotClick,
+                                onDirectionEdit = onDirectionEdit,
+                                onEmptyDirection = onEmptyDirection,
                             )
                             slotIndex++
                         }

@@ -1,5 +1,4 @@
 package com.arium.axon.ui
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,7 +21,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
 /** 规则可选的颜色，点一下就在这些里面轮换 */
 private val RulePalette = listOf(
     0xFF3B82F6, // 蓝
@@ -34,9 +32,6 @@ private val RulePalette = listOf(
     0xFF06B6D4, // 青
     0xFF94A3B8, // 灰
 )
-
-private val RulePaletteColors = RulePalette.map { Color(it) }
-
 /**
  * 修饰键颜色规则。
  *
@@ -55,23 +50,22 @@ internal fun ColorRulesCard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text("修饰键颜色", color = UiText, fontSize = 13.sp)
-                SettingsHint("键面不写修饰键，用颜色区分。不添加规则则不上色")
+                SettingsHint("副键的修饰键用颜色区分。点色块换色，不添加规则则不上色")
             }
             Spacer(Modifier.width(10.dp))
             AddRuleButton {
-                onChange(rules.plus(ColorRule(emptySet(), RulePalette.first())))
+                // 默认带 Ctrl，规则创建即有效；用户可以再改
+                onChange(rules.plus(ColorRule(setOf("Control_L"), RulePalette.first())))
             }
         }
-
         if (rules.rules.isEmpty()) {
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "还没有规则。点「+」添加一条，再点修饰键选择要匹配的组合。",
+                text = "还没有规则。点「+」添加一条，再点修饰键调整要匹配的组合。",
                 color = UiTextDim.copy(alpha = 0.7f),
                 fontSize = 11.sp,
             )
         }
-
         rules.rules.forEachIndexed { index, rule ->
             Spacer(Modifier.height(8.dp))
             RuleRow(
@@ -79,11 +73,17 @@ internal fun ColorRulesCard(
                 onToggleModifier = { key ->
                     val next = if (key in rule.modifiers) rule.modifiers - key
                     else rule.modifiers + key
-                    onChange(rules.replacing(index, rule.copy(modifiers = next)))
+                    // 至少留一个修饰键：空集合的规则没有意义，而且
+                    // 「无修饰键」本身不该被上色
+                    if (next.isNotEmpty()) {
+                        onChange(rules.replacing(index, rule.copy(modifiers = next)))
+                    }
                 },
                 onCycleColor = {
-                    val current = RulePaletteColors.indexOfFirst { it.value == rule.color.toULong() }
-                    val nextIndex = (current + 1).mod( RulePalette.size)
+                    // 用原始 Long 比较：Color.value 是 Compose 内部打包后的值，
+                    // 和传进去的 0xFF... 不相等，拿它做 indexOf 永远返回 -1
+                    val current = RulePalette.indexOf(rule.color)
+                    val nextIndex = ((current + 1).coerceAtLeast(0)) % RulePalette.size
                     onChange(rules.replacing(index, rule.copy(color = RulePalette[nextIndex])))
                 },
                 onRemove = { onChange(rules.removing(index)) },
@@ -91,7 +91,6 @@ internal fun ColorRulesCard(
         }
     }
 }
-
 @Composable
 private fun RuleRow(
     rule: ColorRule,
@@ -111,27 +110,26 @@ private fun RuleRow(
         Spacer(Modifier.weight(1f))
         Box(
             modifier = Modifier
-                .size(22.dp)
-                .clip(RoundedCornerShape(6.dp))
+                .size(34.dp)
+                .clip(RoundedCornerShape(8.dp))
                 .background(Color(rule.color))
-                .border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(6.dp))
+                .border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
                 .clickable(onClick = onCycleColor),
         )
         Spacer(Modifier.width(8.dp))
         Box(
             modifier = Modifier
-                .size(22.dp)
-                .clip(RoundedCornerShape(6.dp))
+                .size(34.dp)
+                .clip(RoundedCornerShape(8.dp))
                 .background(UiSurface)
-                .border(1.dp, UiBorder, RoundedCornerShape(6.dp))
+                .border(1.dp, UiBorder, RoundedCornerShape(8.dp))
                 .clickable(onClick = onRemove),
             contentAlignment = Alignment.Center,
         ) {
-            Text("×", color = UiTextDim, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text("×", color = UiTextDim, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
-
 @Composable
 private fun ModifierChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(7.dp)
@@ -151,7 +149,6 @@ private fun ModifierChip(label: String, selected: Boolean, onClick: () -> Unit) 
         )
     }
 }
-
 @Composable
 private fun AddRuleButton(onClick: () -> Unit) {
     val shape = RoundedCornerShape(9.dp)

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -151,7 +152,7 @@ internal fun shiftSymbolOf(key: String): String? = when (key) {
 
 /** 角落显示区：固定宽高，内容在里面自适应，绝不撑开 */
 private val BadgeWidth = 34.dp
-private val BadgeHeight = 20.dp
+private val BadgeHeight = 24.dp
 
 /** 角落副键：未绑定则不画 */
 @Composable
@@ -183,6 +184,8 @@ internal fun BoxScope.DirectionBadge(
                 top = if (atTop) 1.dp else 0.dp,
                 bottom = if (atTop) 0.dp else 1.dp,
             ),
+        // 内容在角落区里居中，不贴边 —— `_` 这类字符的笔画落在基线下方，
+        // 贴顶对齐时整条下线会被挤到可视边界外，看起来像没显示。
         contentAlignment = when {
             atStart && atTop -> Alignment.TopStart
             atEnd && atTop -> Alignment.TopEnd
@@ -195,6 +198,9 @@ internal fun BoxScope.DirectionBadge(
             text = compactBindingLabel(binding),
             color = color,
             fontSize = (textSize * 0.9f).sp,
+            lineHeight = (textSize * 1.1f).sp,
+            // 让下划线这类贴基线的字符也有完整高度
+            modifier = Modifier.wrapContentHeight(Alignment.CenterVertically, unbounded = true),
             fontWeight = FontWeight.Medium,
             maxLines = 1,
             softWrap = false,
