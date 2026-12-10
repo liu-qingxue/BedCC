@@ -92,6 +92,24 @@ Start the server. The terminal shows the address, the QR code, and a one-time pa
 
 Pairing happens once. After that the phone proves its identity with its own key every time it connects.
 
+## Keyboard
+
+The keyboard is not fixed. There are 13 empty slots right of Esc and 8 on the far right, each taking any key or chord. Number and letter keys additionally carry four directional sub-keys, triggered by swiping.
+
+```
+┌──────────────┐
+│F1         C+S│   ← swipe up for F1, right for Ctrl+Shift (color encodes modifiers)
+│              │
+│      q       │
+│              │
+│A            a│   ← swipe left for A, down for a
+└──────────────┘
+```
+
+Edit under `Settings → Keyboard layout`: tap a cell to change its key, swipe toward a direction to change that direction's sub-key. Empty slots can also be tapped straight from the control screen.
+
+Full details (gesture resolution, color rules, supported key names) in [docs/keyboard.md](keyboard.md).
+
 ## Server usage
 
 ```bash

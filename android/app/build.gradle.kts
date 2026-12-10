@@ -5,10 +5,10 @@ plugins {
 }
 
 android {
-    namespace = "com.arium.axon"
+    namespace = "com.liuqingxue.bedcc"
     compileSdk = 36
     defaultConfig {
-        applicationId = "com.arium.axon"
+        applicationId = "com.liuqingxue.bedcc"
         minSdk = 33 // Ed25519 由系统从 API 33 起提供，无需引入 BouncyCastle
         targetSdk = 36
         versionCode = 18
