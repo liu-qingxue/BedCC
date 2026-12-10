@@ -94,6 +94,8 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
     // 控制页停在鼠标页还是键盘页。必须放在 Activity 上：
     // 从设置页返回时整棵 ControlScreen 会重建，放在里面的 remember 会丢。
     private var controlMode by mutableStateOf(ControlMode.Mouse)
+    // 从控制页点空槽位进编辑页时，记下要直接打开哪个槽位
+    private var pendingSlot by mutableStateOf<String?>(null)
     /// USB 端口自动扫描队列；非空且正在扫描时，连接失败会继续试下一个
     private var usbPortQueue = mutableListOf<Int>()
     private var usbScanning = false
@@ -258,13 +260,25 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
                                         },
                                         mode = controlMode,
                                         onModeChange = { controlMode = it },
+                                        onEditSlot = { slot ->
+                                            pendingSlot = slot
+                                            currentScreen = AppScreen.KeyEditor
+                                        },
                                     )
                                 }
                             }
                             AppScreen.KeyEditor -> {
                                 KeyEditorScreen(
                                     store = remember { SettingsStore(applicationContext) },
-                                    onBack = { currentScreen = AppScreen.Settings },
+                                    onBack = {
+                                        pendingSlot = null
+                                        currentScreen = AppScreen.Settings
+                                    },
+                                    onBackToControl = {
+                                        pendingSlot = null
+                                        currentScreen = AppScreen.Control
+                                    },
+                                    initialSlot = pendingSlot,
                                 )
                             }
                             AppScreen.Settings -> {

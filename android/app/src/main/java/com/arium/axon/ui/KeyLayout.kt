@@ -220,9 +220,9 @@ private fun qRow(slots: SlotConfig): List<KeySpec> =
 internal fun buildKeyboard(slots: SlotConfig): KeyboardLayout = KeyboardLayout(
     rowWeights = listOf(0.82f, 1f, 1f, 1f, 1f),
     keys = buildList {
-        // 行 0：Esc + 12 个槽位
+        // 行 0：Esc + 13 个槽位（Esc 占 1 格，剩下 13 格全部利用）
         add(KeyPos(KeySpec("Esc", send = "Escape", kind = KeyKind.Action), 0, 0f, 1f))
-        repeat(12) { i ->
+        repeat(13) { i ->
             add(
                 KeyPos(
                     spec = slots.toSpec(Slots.functionRow(i)),

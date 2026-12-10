@@ -98,6 +98,8 @@ fun ControlRoot(
     language: String = "zh",
     onLanguageChange: (String) -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    /** 点空槽位：跳到编辑页并直接打开该槽位 */
+    onEditSlot: (String) -> Unit = {},
     modifier: Modifier = Modifier,
     mode: ControlMode = ControlMode.Mouse,
     onModeChange: (ControlMode) -> Unit = {},
@@ -201,6 +203,7 @@ fun ControlRoot(
                         sink = sink,
                         onOpenSettings = onOpenSettings,
                         layout = keyboardLayout,
+                        onEditSlot = onEditSlot,
                     )
                 }
             }

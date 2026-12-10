@@ -43,9 +43,12 @@ import androidx.compose.ui.unit.sp
 internal fun KeyEditorScreen(
     store: SettingsStore,
     onBack: () -> Unit,
+    onBackToControl: () -> Unit,
+    /** 从控制页点空槽位进来时，直接打开这个槽位的选择器 */
+    initialSlot: String? = null,
 ) {
     var slots by remember { mutableStateOf(store.slotConfig) }
-    var editingSlot by remember { mutableStateOf<String?>(null) }
+    var editingSlot by remember { mutableStateOf(initialSlot) }
 
     val layout = remember(slots) { buildKeyboard(slots) }
     remember(layout) { layout.validateInDebug() }
@@ -68,6 +71,7 @@ internal fun KeyEditorScreen(
         ) {
             EditorHeader(
                 onBack = onBack,
+                onBackToControl = onBackToControl,
                 onReset = {
                     slots = DefaultSlots
                     store.saveSlotConfig(DefaultSlots)
@@ -152,14 +156,20 @@ internal fun KeyEditorScreen(
 }
 
 @Composable
-private fun EditorHeader(onBack: () -> Unit, onReset: () -> Unit) {
+private fun EditorHeader(
+    onBack: () -> Unit,
+    onBackToControl: () -> Unit,
+    onReset: () -> Unit,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        HeaderButton("← 返回", onBack)
+        HeaderButton("← 设置", onBack)
+        Spacer(Modifier.width(8.dp))
+        HeaderButton("← 控制", onBackToControl)
         Spacer(Modifier.width(12.dp))
         Text(
             text = "点任意格子修改，空槽位可填新键",

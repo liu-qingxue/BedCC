@@ -157,6 +157,17 @@ class SlotKeyboardTest {
     }
 
     @Test
+    fun `F 行是 Esc 加 13 个槽位`() {
+        val row0 = layout.keys.filter { it.row == 0 }
+        assertEquals("行 0 应为 Esc + 13 格", 14, row0.size)
+        assertEquals("Esc", row0.first().spec.label)
+        // 除 Esc 外每格都是槽位，且标识连续
+        row0.drop(1).forEachIndexed { i, pos ->
+            assertEquals("第 $i 格槽位标识不对", Slots.functionRow(i), pos.slotId)
+        }
+    }
+
+    @Test
     fun `空槽位不影响几何`() {
         // 把 F 行全部清空，布局形状必须完全不变
         val empty = buildKeyboard(SlotConfig())
