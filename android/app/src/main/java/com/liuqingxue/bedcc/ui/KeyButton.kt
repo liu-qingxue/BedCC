@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -113,6 +114,8 @@ internal fun KeyButton(
         return
     }
 
+    val haptics = LocalHaptics.current
+    val hapticFeedback = androidx.compose.ui.platform.LocalHapticFeedback.current
     var pressed by remember { mutableStateOf(false) }
     var swipedUp by remember { mutableStateOf(false) }
     // 手指当前停在哪个方向：用于实时显示预览气泡
@@ -243,6 +246,11 @@ internal fun KeyButton(
                         }
                     }
                     pressed = true
+                    if (haptics) {
+                        hapticFeedback.performHapticFeedback(
+                            androidx.compose.ui.hapticfeedback.HapticFeedbackType.KeyboardTap
+                        )
+                    }
                     var up = false
                     var dir: SwipeDir? = null
                     // 区分「从未滑动」与「滑过又退回中心」：
@@ -437,6 +445,14 @@ internal fun KeyButton(
 }
 
 /** 键外侧弹出的预览气泡。宽度随内容伸缩，最长也就 CS+Enter 这种 */
+
+/**
+ * 按键是否震动。
+ *
+ * 用 CompositionLocal 而不是逐层传参：这是全局开关，从 ControlRoot 到
+ * KeyButton 要过四五层，塞进签名只会让每个中间组件都多一个无关参数。
+ */
+internal val LocalHaptics = staticCompositionLocalOf { true }
 
 /** 一次滑动的判定结果 */
 private enum class SwipeOutcome { Lifted, Swiping }

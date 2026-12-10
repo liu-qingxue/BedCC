@@ -123,6 +123,7 @@ fun ControlRoot(
     val slots = store?.slotConfig ?: DefaultSlots
     val keyboardLayout = remember(slots) { buildKeyboard(slots) }
     val colorRules = store?.colorRules ?: ColorRuleSet()
+    val hapticsEnabled = store?.hapticsEnabled ?: true
     // 自检：不自洽就直接失败，而不是画出错位的键盘
     remember(keyboardLayout) { keyboardLayout.validateInDebug() }
     var showExitDialog by remember { mutableStateOf(false) }
@@ -158,7 +159,10 @@ fun ControlRoot(
 
     // 背景铺满整屏，内容区避开状态栏与导航栏，否则顶部按钮会被状态栏盖住、
     // 边缘控件还会被系统的下拉/返回手势区抢走触摸。
-    CompositionLocalProvider(LocalColorRules provides colorRules) {
+    CompositionLocalProvider(
+        LocalColorRules provides colorRules,
+        LocalHaptics provides hapticsEnabled,
+    ) {
     Box(
         modifier = modifier
             .fillMaxSize()

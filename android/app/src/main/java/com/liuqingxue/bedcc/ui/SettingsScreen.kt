@@ -77,6 +77,7 @@ fun SettingsScreen(
     var autoConnect by remember { mutableStateOf(store.autoConnect) }
     var checkUpdates by remember { mutableStateOf(store.checkUpdates) }
     var colorRules by remember { mutableStateOf(store.colorRules) }
+    var hapticsEnabled by remember { mutableStateOf(store.hapticsEnabled) }
     var tab by remember { mutableStateOf(SettingsTab.Control) }
 
     // 任一设置变化就整体落盘；首次进入也会执行一次，值相同，无害
@@ -148,6 +149,11 @@ fun SettingsScreen(
                             checkUpdates = checkUpdates, onCheckUpdatesChange = { checkUpdates = it },
                             exitBehavior = exitBehavior, onExitBehaviorChange = { exitBehavior = it },
                             onOpenKeyEditor = onOpenKeyEditor,
+                            hapticsEnabled = hapticsEnabled,
+                            onHapticsChange = {
+                                hapticsEnabled = it
+                                store.saveHaptics(it)
+                            },
                         )
                     }
                 }
@@ -202,6 +208,11 @@ fun SettingsScreen(
                             checkUpdates = checkUpdates, onCheckUpdatesChange = { checkUpdates = it },
                             exitBehavior = exitBehavior, onExitBehaviorChange = { exitBehavior = it },
                             onOpenKeyEditor = onOpenKeyEditor,
+                            hapticsEnabled = hapticsEnabled,
+                            onHapticsChange = {
+                                hapticsEnabled = it
+                                store.saveHaptics(it)
+                            },
                         )
                     }
                 }
@@ -227,12 +238,14 @@ private fun SettingsTabContent(
     checkUpdates: Boolean, onCheckUpdatesChange: (Boolean) -> Unit,
     exitBehavior: ExitChoice?, onExitBehaviorChange: (ExitChoice?) -> Unit,
     onOpenKeyEditor: () -> Unit,
+    hapticsEnabled: Boolean, onHapticsChange: (Boolean) -> Unit,
 ) {
     when (tab) {
         SettingsTab.Control -> ControlTab(
             sensitivity = sensitivity, onSensitivityChange = onSensitivityChange,
             altTextSize = altTextSize, onAltTextSizeChange = onAltTextSizeChange,
             longPressMs = longPressMs, onLongPressMsChange = onLongPressMsChange,
+            hapticsEnabled = hapticsEnabled, onHapticsChange = onHapticsChange,
         )
         SettingsTab.Keyboard -> KeyboardTab(
             modifierLocks = modifierLocks, onModifierLocksChange = onModifierLocksChange,

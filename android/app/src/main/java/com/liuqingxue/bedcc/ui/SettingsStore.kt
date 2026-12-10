@@ -22,6 +22,9 @@ class SettingsStore(context: Context) {
     val colorRules: ColorRuleSet
         get() = ColorRuleCodec.decode(prefs.getString(K_COLOR_RULES, null))
 
+    /** 按键震动反馈 */
+    val hapticsEnabled: Boolean get() = prefs.getBoolean(K_HAPTICS, true)
+
     val modifierLocks: ModifierLockConfig
         get() = ModifierLockConfig(
             shift = prefs.getBoolean(K_LOCK_SHIFT, false),
@@ -59,6 +62,10 @@ class SettingsStore(context: Context) {
             2 -> ExitChoice.Quit
             else -> null
         }
+
+    fun saveHaptics(enabled: Boolean) {
+        prefs.edit().putBoolean(K_HAPTICS, enabled).apply()
+    }
 
     fun saveColorRules(rules: ColorRuleSet) {
         prefs.edit().putString(K_COLOR_RULES, ColorRuleCodec.encode(rules)).apply()
@@ -130,6 +137,7 @@ class SettingsStore(context: Context) {
         const val K_KEEP_KEY_SIZE = "keep_key_size"
         const val K_SLOT_CONFIG = "slot_config"
         const val K_COLOR_RULES = "color_rules"
+        const val K_HAPTICS = "haptics_enabled"
         const val K_EXIT_BEHAVIOR = "exit_behavior"
         const val K_SERVER_PORT = "server_port"
         const val K_AUTO_CONNECT = "auto_connect"

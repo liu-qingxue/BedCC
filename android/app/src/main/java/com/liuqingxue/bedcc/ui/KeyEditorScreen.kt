@@ -60,6 +60,7 @@ internal fun KeyEditorScreen(
 
     val layout = remember(slots) { buildKeyboard(slots) }
     val colorRules = store.colorRules
+    val hapticsEnabled = store.hapticsEnabled
     remember(layout) { layout.validateInDebug() }
 
     // 编辑页不发送任何按键，给一个空实现
@@ -67,7 +68,10 @@ internal fun KeyEditorScreen(
     val state = remember { KeyboardState() }
     val locks = store.modifierLocks
 
-    CompositionLocalProvider(LocalColorRules provides colorRules) {
+    CompositionLocalProvider(
+        LocalColorRules provides colorRules,
+        LocalHaptics provides hapticsEnabled,
+    ) {
     Box(
         modifier = Modifier
             .fillMaxSize()

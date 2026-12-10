@@ -38,6 +38,8 @@ internal fun ControlTab(
     onAltTextSizeChange: (Float) -> Unit,
     longPressMs: Float,
     onLongPressMsChange: (Float) -> Unit,
+    hapticsEnabled: Boolean,
+    onHapticsChange: (Boolean) -> Unit,
 ) {
     SettingsCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -84,6 +86,19 @@ internal fun ControlTab(
         }
         Slider(value = longPressMs, onValueChange = onLongPressMsChange, valueRange = 150f..800f)
         SettingsHint(stringResource(R.string.settings_longpress_hint))
+    }
+
+    Spacer(Modifier.height(10.dp))
+
+    SettingsCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = "按键震动", color = UiText, fontSize = 13.sp)
+                SettingsHint("每次按下按键时给一次触感反馈")
+            }
+            Spacer(Modifier.width(10.dp))
+            Switch(checked = hapticsEnabled, onCheckedChange = onHapticsChange)
+        }
     }
 }
 
