@@ -110,12 +110,16 @@ class ModifierDispatchTest {
         assertEquals(false, finalState.ctrl)
     }
 
+    /**
+     * 单键绑定保留面板上按着的修饰键 —— 这是「Shift 锁定 + 点 [ 」能打出 { 的前提。
+     * 组合键才需要清理残留，因为它有自己的修饰键。
+     */
     @Test
-    fun `锁定状态的修饰键不残留`() {
+    fun `单键绑定保留已有修饰键`() {
         val state = KeyboardState().apply { alt = true }
-        val locks = ModifierLockConfig(alt = true)  // 即使配置为锁定也要清
-        val (_, finalState) = run(KeyBinding("F1", listOf("F1")), state)
-        assertEquals(false, finalState.alt)
+        val (events, finalState) = run(KeyBinding("F1", listOf("F1")), state)
+        assertEquals(listOf("F1:down", "F1:up"), events)
+        assertEquals("Alt 状态必须保留", true, finalState.alt)
     }
 
     @Test

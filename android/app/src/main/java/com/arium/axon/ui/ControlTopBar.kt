@@ -68,7 +68,11 @@ internal fun applyModifier(
  * 快速点击自然退化成「按下就松开」，不需要另设一条路径。
  */
 internal fun pressBinding(binding: KeyBinding, state: KeyboardState, sink: ControlSink) {
-    clearAllModifiers(state, sink)
+    // 只有组合键才清残留修饰键。单键绑定必须原样保留面板上按着的修饰键 ——
+    // 无条件清理会让「Shift 锁定 + 点 [ 」也把 Shift 清掉，于是打不出 {。
+    if (binding.modifiers.isNotEmpty()) {
+        clearAllModifiers(state, sink)
+    }
     binding.modifiers.forEach { sink.key(it, true) }
     sink.key(binding.primaryKey, true)
 }
@@ -218,6 +222,7 @@ internal fun KeyCell(
     slotId: String? = null,
     editing: Boolean = false,
     onSlotClick: (String) -> Unit = {},
+    onDirectionEdit: (String, SwipeDir) -> Unit = { _, _ -> },
 ) {
     val modName = modifierProtocolName(spec.label)
     KeyButton(
@@ -226,6 +231,20 @@ internal fun KeyCell(
         slotId = slotId,
         editing = editing,
         onSlotClick = onSlotClick,
+        onDirectionEdit = onDirectionEdit,
+        // 滑动触发副键：一次完整的按下+松开
+        onDirectionGesture = { dir ->
+            val binding = when (dir) {
+                SwipeDir.Up -> spec.dirUp
+                SwipeDir.Down -> spec.dirDown
+                SwipeDir.Left -> spec.dirLeft
+                SwipeDir.Right -> spec.dirRight
+            }
+            if (binding != null) {
+                pressBinding(binding, state, sink)
+                releaseBinding(binding, sink)
+            }
+        },
         spec = spec,
         active = isActive(spec, state),
         altTextSize = altTextSize,

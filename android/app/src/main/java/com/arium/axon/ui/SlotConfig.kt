@@ -43,14 +43,31 @@ data class KeyBinding(
 @Serializable
 data class SlotConfig(
     val bindings: Map<String, KeyBinding> = emptyMap(),
+    /**
+     * 用户显式清空过的槽位。
+     *
+     * 没有这个集合的话，「清空」和「还没配过」无法区分：读取时若用默认值
+     * 补全缺失槽位，清空过的槽位会自己长回来。
+     */
+    val cleared: Set<String> = emptySet(),
 ) {
-    operator fun get(slotId: String): KeyBinding? = bindings[slotId]
+    /**
+     * 取槽位内容。
+     *
+     * 查找顺序：显式清空 → 用户配置 → 默认值。
+     * 这样程序新增的默认值对老用户也会生效，而用户主动清掉的不会复活。
+     */
+    operator fun get(slotId: String): KeyBinding? {
+        if (slotId in cleared) return null
+        return bindings[slotId] ?: DefaultSlots.bindings[slotId]
+    }
 
     fun withBinding(slotId: String, binding: KeyBinding?): SlotConfig =
-        copy(
-            bindings = if (binding == null) bindings - slotId
-            else bindings + (slotId to binding)
-        )
+        if (binding == null) {
+            copy(bindings = bindings - slotId, cleared = cleared + slotId)
+        } else {
+            copy(bindings = bindings + (slotId to binding), cleared = cleared - slotId)
+        }
 }
 
 /** 槽位的稳定标识，集中在这里定义，避免各处拼字符串 */
@@ -116,6 +133,40 @@ val DefaultSlots: SlotConfig = SlotConfig(
                 KeyBinding.single("F${i + 1}", "F${i + 1}"),
             )
         }
+
+        // 其余字母的上滑 = 大写。大写不是独立键，而是 Shift + 小写，
+        // 所以这里存的是组合序列而不是空想出来的键名。
+        "asdfghjklzxcvbnm".forEach { ch ->
+            put(
+                Slots.direction(ch.toString(), SwipeDir.Up),
+                KeyBinding(ch.uppercase(), listOf("Shift_L", ch.toString())),
+            )
+        }
+
+        // 符号键的上滑同样是对应的 Shift 字符（` → ~、- → _、= → +）。
+        // 它们进体系但不开放编辑，所以只给默认值。
+        listOf("`" to "Grave", "-" to "Minus", "=" to "Equal").forEach { (label, key) ->
+            put(
+                Slots.direction(label, SwipeDir.Up),
+                KeyBinding(
+                    label = shiftSymbolOf(key) ?: label,
+                    keys = listOf("Shift_L", key),
+                ),
+            )
+        }
+
+        // 数字 1~0 的上滑默认是对应的 Shift 字符（! @ # ...）。
+        // 这只是初始值：用户可以把 1 的上滑改成别的组合，也可以把
+        // Shift+1 挂到任何一个键上 —— 显示永远按实际绑定推导。
+        "1234567890".forEach { ch ->
+            put(
+                Slots.direction(ch.toString(), SwipeDir.Up),
+                KeyBinding(
+                    label = shiftSymbolOf(ch.toString()) ?: ch.toString(),
+                    keys = listOf("Shift_L", ch.toString()),
+                ),
+            )
+        }
     },
 )
 
@@ -130,8 +181,8 @@ internal object SlotCodec {
 
     /** 解析失败时回落到默认配置，不让一条坏数据把键盘变砖 */
     fun decode(raw: String?): SlotConfig {
-        if (raw.isNullOrBlank()) return DefaultSlots
+        if (raw.isNullOrBlank()) return SlotConfig()
         return runCatching { json.decodeFromString<SlotConfig>(raw) }
-            .getOrElse { DefaultSlots }
+            .getOrElse { SlotConfig() }
     }
 }

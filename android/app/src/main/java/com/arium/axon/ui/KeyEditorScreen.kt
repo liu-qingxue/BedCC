@@ -101,6 +101,12 @@ internal fun KeyEditorScreen(
                         slotId = pos.slotId,
                         editing = true,
                         onSlotClick = { editingSlot = it },
+                        // 只有数字、字母、右侧槽位开放副键；其余键滑动无效
+                        onDirectionEdit = if (supportsDirectionSlots(pos.spec, pos.slotId)) {
+                            { keyLabel, dir -> editingSlot = Slots.direction(keyLabel, dir) }
+                        } else {
+                            { _, _ -> }
+                        },
                     )
                 }
 
@@ -124,6 +130,9 @@ internal fun KeyEditorScreen(
                                     slotId = slotId,
                                     editing = true,
                                     onSlotClick = { editingSlot = it },
+                                    onDirectionEdit = { _, dir ->
+                                        editingSlot = Slots.direction(slotId, dir)
+                                    },
                                 )
                                 slotIndex++
                             }
@@ -166,7 +175,7 @@ private fun EditorHeader(
         HeaderButton("← 控制", onBackToControl)
         Spacer(Modifier.width(12.dp))
         Text(
-            text = "点任意格子修改，空槽位可填新键",
+            text = "点格子改主键，向某个方向滑改那个方向的副键",
             color = UiTextDim,
             fontSize = 12.sp,
         )

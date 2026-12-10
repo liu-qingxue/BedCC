@@ -66,7 +66,7 @@ internal fun KeyPickerDialog(
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            text = slotId,
+            text = slotDisplayName(slotId),
             color = UiTextDim,
             fontSize = 11.sp,
         )
@@ -91,6 +91,7 @@ internal fun KeyPickerDialog(
                     )
                     Spacer(Modifier.height(6.dp))
                 }
+
             }
 
             Spacer(Modifier.width(14.dp))
@@ -295,4 +296,36 @@ private fun DialogScaffold(
             content = content,
         )
     }
+}
+
+/** 槽位标识转成人能读的名字 */
+internal fun slotDisplayName(slotId: String): String {
+    // 方向副槽：q.up / 1.left
+    if (slotId.contains('.')) {
+        val key = slotId.substringBefore('.')
+        val dir = slotId.substringAfter('.')
+        val dirName = when (dir) {
+            "up" -> "上滑"
+            "down" -> "下滑"
+            "left" -> "左滑"
+            "right" -> "右滑"
+            else -> dir
+        }
+        return "「$key」键的$dirName"
+    }
+    // F 行
+    if (slotId.startsWith("f")) {
+        val index = slotId.drop(1).toIntOrNull()
+        if (index != null) return "F 行 第 ${index + 1} 格"
+    }
+    // 右侧槽位区
+    if (slotId.startsWith("r")) {
+        val index = slotId.drop(1).toIntOrNull()
+        if (index != null) {
+            val row = index / 2 + 1
+            val col = index % 2 + 1
+            return "右侧 第 $row 行 第 $col 列"
+        }
+    }
+    return slotId
 }

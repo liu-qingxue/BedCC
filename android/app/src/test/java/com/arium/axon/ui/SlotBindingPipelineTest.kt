@@ -96,9 +96,9 @@ class SideSlotPipelineTest {
     }
 
     @Test
-    fun `右侧空槽位是 Empty`() {
-        val spec = SlotConfig().toSpec(Slots.sideColumn(0))
-        assertEquals(KeyKind.Empty, spec.kind)
+    fun `显式清空的右侧槽位是 Empty`() {
+        val cleared = SlotConfig().withBinding(Slots.sideColumn(0), null)
+        assertEquals(KeyKind.Empty, cleared.toSpec(Slots.sideColumn(0)).kind)
     }
 
     @Test

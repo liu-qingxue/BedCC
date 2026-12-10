@@ -86,15 +86,37 @@ class SlotConfigTest {
 
     @Test
     fun `序列化往返不丢数据`() {
-        val roundTrip = SlotCodec.decode(SlotCodec.encode(DefaultSlots))
-        assertEquals(DefaultSlots, roundTrip)
+        val original = DefaultSlots.withBinding(Slots.functionRow(0), null)
+        val roundTrip = SlotCodec.decode(SlotCodec.encode(original))
+        assertEquals(original.bindings, roundTrip.bindings)
+        assertEquals(original.cleared, roundTrip.cleared)
     }
 
     @Test
-    fun `坏数据回落到默认配置`() {
-        assertEquals(DefaultSlots, SlotCodec.decode("{{{ 不是 json"))
-        assertEquals(DefaultSlots, SlotCodec.decode(null))
-        assertEquals(DefaultSlots, SlotCodec.decode(""))
+    fun `坏数据回落到空配置并从默认值取内容`() {
+        listOf("{{{ 不是 json", null, "").forEach { raw ->
+            val config = SlotCodec.decode(raw)
+            assertTrue("空配置不应带用户绑定", config.bindings.isEmpty())
+            assertEquals("Ins", config[Slots.functionRow(0)]?.label)
+        }
+    }
+
+    /** 清空过的槽位不会被默认值补回来 */
+    @Test
+    fun `显式清空的槽位不复活`() {
+        val cleared = SlotConfig().withBinding(Slots.functionRow(0), null)
+        assertNull(cleared[Slots.functionRow(0)])
+        val round = SlotCodec.decode(SlotCodec.encode(cleared))
+        assertNull(round[Slots.functionRow(0)])
+    }
+
+    /** 老配置（只有 bindings）应当自动获得后来新增的默认值 */
+    @Test
+    fun `老配置能用上新增的默认值`() {
+        val old = """{"bindings":{"f0":{"label":"F1","keys":["F1"]}}}"""
+        val config = SlotCodec.decode(old)
+        assertEquals("F1", config[Slots.functionRow(0)]?.label)
+        assertEquals(listOf("Shift_L", "1"), config[Slots.direction("1", SwipeDir.Up)]?.keys)
     }
 
     @Test

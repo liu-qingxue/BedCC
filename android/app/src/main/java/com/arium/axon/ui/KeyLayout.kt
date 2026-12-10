@@ -194,14 +194,22 @@ private fun rowKeys(row: Int, specs: List<KeySpec>, from: Float = 0f): List<KeyP
     }
 }
 
-/** 行 1：` ~ + 数字 + 符号 + 退格 */
-private val NumberRow = listOf(
-    KeySpec("`", "~", send = "Grave"),
-    KeySpec("1", "!"), KeySpec("2", "@"), KeySpec("3", "#"), KeySpec("4", "$"),
-    KeySpec("5", "%"), KeySpec("6", "^"), KeySpec("7", "&"), KeySpec("8", "*"),
-    KeySpec("9", "("), KeySpec("0", ")"),
-    KeySpec("-", "_", send = "Minus"),
-    KeySpec("=", "+", send = "Equal"),
+/**
+ * 行 1：` ~ + 数字 + 符号 + 退格
+ *
+ * 只有 1~0 这十个数字带方向副槽（用户指定可编辑的范围就是数字、字母、
+ * 右侧槽位）。符号与退格仍是固定键。
+ *
+ * 数字键的右上角第二字符（`! @ # ...`）是 Shift 组合的显示，
+ * 和四角副键是两回事，副槽不会挤掉它。
+ */
+private fun numberRow(slots: SlotConfig): List<KeySpec> = listOf(
+    slots.directional("`", send = "Grave"),
+) + "1234567890".map { ch ->
+    slots.directional(label = ch.toString())
+} + listOf(
+    slots.directional("-", send = "Minus"),
+    slots.directional("=", send = "Equal"),
     KeySpec("⌫", send = "BackSpace", kind = KeyKind.Action),
 )
 
@@ -235,7 +243,7 @@ internal fun buildKeyboard(slots: SlotConfig): KeyboardLayout = KeyboardLayout(
         }
 
         // 行 1：14 个等宽键铺满整行
-        addAll(rowKeys(1, NumberRow))
+        addAll(rowKeys(1, numberRow(slots)))
 
         // 行 2：Tab + 字母，到 12.0 为止
         addAll(rowKeys(2, qRow(slots)))
@@ -271,18 +279,24 @@ internal fun buildKeyboard(slots: SlotConfig): KeyboardLayout = KeyboardLayout(
 /** 槽位内容转成键规格；空槽用 EmptyKey 占位 */
 internal fun SlotConfig.toSpec(slotId: String): KeySpec {
     val binding = this[slotId] ?: return EmptyKey
+    // 右侧槽位区开放四个方向的副键；F 行槽位不开放
+    val dirs = slotId.startsWith("r")
     return KeySpec(
         label = binding.label,
         send = binding.primaryKey,
         kind = if (binding.modifiers.isEmpty()) KeyKind.Action else KeyKind.Accent,
         binding = binding,
+        dirUp = if (dirs) this[Slots.direction(slotId, SwipeDir.Up)] else null,
+        dirDown = if (dirs) this[Slots.direction(slotId, SwipeDir.Down)] else null,
+        dirLeft = if (dirs) this[Slots.direction(slotId, SwipeDir.Left)] else null,
+        dirRight = if (dirs) this[Slots.direction(slotId, SwipeDir.Right)] else null,
     )
 }
 
-/** 字母键带上四个方向的副槽 */
-private fun SlotConfig.directional(label: String): KeySpec = KeySpec(
+/** 带四个方向副槽的键 */
+internal fun SlotConfig.directional(label: String, send: String = label): KeySpec = KeySpec(
     label = label,
-    alt = this[Slots.direction(label, SwipeDir.Up)]?.label,
+    send = send,
     dirUp = this[Slots.direction(label, SwipeDir.Up)],
     dirDown = this[Slots.direction(label, SwipeDir.Down)],
     dirLeft = this[Slots.direction(label, SwipeDir.Left)],
@@ -292,4 +306,18 @@ private fun SlotConfig.directional(label: String): KeySpec = KeySpec(
 /** 启动时自检：布局不自洽直接失败，而不是画出错位的键盘 */
 internal fun KeyboardLayout.validateInDebug() {
     validate()
+}
+
+/**
+ * 这一格的副键是否可编辑。
+ *
+ * 允许的范围（用户指定）：数字 1~0、字母键、右侧槽位区。
+ * 其余固定键（Esc、Tab、方向键、F 行槽位等）不开放副键。
+ */
+internal fun supportsDirectionSlots(spec: KeySpec, slotId: String?): Boolean {
+    // 右侧槽位区：r0..r7
+    if (slotId != null) return slotId.startsWith("r")
+    val label = spec.label
+    if (label.length != 1) return false
+    return label[0].isDigit() || label[0] in 'a'..'z'
 }
