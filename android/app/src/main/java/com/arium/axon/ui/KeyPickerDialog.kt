@@ -73,46 +73,48 @@ internal fun KeyPickerDialog(
 
         Spacer(Modifier.height(12.dp))
 
-        // ---- 修饰键 ----
-        Text("修饰键（可多选）", color = UiTextDim, fontSize = 12.sp)
-        Spacer(Modifier.height(6.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            ModifierKeys.forEach { (label, key) ->
-                PickerChip(
-                    label = label,
-                    selected = key in selectedMods,
-                    onClick = {
-                        selectedMods = if (key in selectedMods) selectedMods - key
-                        else selectedMods + key
-                    },
-                )
+        // ---- 左：修饰键（固定不动）  右：主键（占满剩余高度）----
+        // 横屏下高度紧张，固定内容竖排在左侧，主键区才能拿到全部高度。
+        Row(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.width(96.dp)) {
+                Text("修饰键", color = UiTextDim, fontSize = 12.sp)
+                Spacer(Modifier.height(6.dp))
+                ModifierKeys.forEach { (label, key) ->
+                    PickerChip(
+                        label = label,
+                        selected = key in selectedMods,
+                        fullWidth = true,
+                        onClick = {
+                            selectedMods = if (key in selectedMods) selectedMods - key
+                            else selectedMods + key
+                        },
+                    )
+                    Spacer(Modifier.height(6.dp))
+                }
             }
-        }
 
-        Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.width(14.dp))
 
-        // ---- 主键 ----
-        Text("主键", color = UiTextDim, fontSize = 12.sp)
-        Spacer(Modifier.height(6.dp))
-        Column(
-            modifier = Modifier
-                .weight(1f, fill = false)
-                .verticalScroll(rememberScrollState()),
-        ) {
-            PrimaryKeyGroups.forEach { (groupName, keys) ->
-                Text(
-                    text = groupName,
-                    color = UiTextDim.copy(alpha = 0.7f),
-                    fontSize = 10.sp,
-                    modifier = Modifier.padding(top = 6.dp, bottom = 4.dp),
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    keys.forEach { (label, key) ->
-                        PickerChip(
-                            label = label,
-                            selected = key == selectedKey,
-                            onClick = { selectedKey = key },
+            Column(modifier = Modifier.weight(1f)) {
+                Text("主键", color = UiTextDim, fontSize = 12.sp)
+                Spacer(Modifier.height(6.dp))
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    PrimaryKeyGroups.forEach { (groupName, keys) ->
+                        Text(
+                            text = groupName,
+                            color = UiTextDim.copy(alpha = 0.7f),
+                            fontSize = 10.sp,
+                            modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
                         )
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            keys.forEach { (label, key) ->
+                                PickerChip(
+                                    label = label,
+                                    selected = key == selectedKey,
+                                    onClick = { selectedKey = key },
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -206,9 +208,15 @@ private fun displayLabelOf(key: String): String =
         ?: key
 
 @Composable
-private fun PickerChip(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun PickerChip(
+    label: String,
+    selected: Boolean,
+    fullWidth: Boolean = false,
+    onClick: () -> Unit,
+) {
     Box(
         modifier = Modifier
+            .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
             .clip(RoundedCornerShape(8.dp))
             .background(if (selected) UiAccent.copy(alpha = 0.75f) else UiSurface)
             .border(
@@ -218,6 +226,7 @@ private fun PickerChip(label: String, selected: Boolean, onClick: () -> Unit) {
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 7.dp),
+        contentAlignment = if (fullWidth) Alignment.Center else Alignment.CenterStart,
     ) {
         Text(
             text = label,

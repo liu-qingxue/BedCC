@@ -237,16 +237,41 @@ internal fun KeyButton(
                     .padding(start = 4.dp, top = 1.dp),
             )
         }
+        // 带修饰键的槽位：修饰键缩小放上面，主键留在下面。
+        // 原来把 "Ctrl+Shift+v" 塞成一行，修饰键一多主键就被挤没了。
+        val binding = spec.binding
+        val hasMods = binding != null && binding.modifiers.isNotEmpty()
+        if (hasMods) {
+            Text(
+                text = binding!!.modifiers.joinToString("+") { modShortName(it) },
+                color = UiTextDim.copy(alpha = 0.9f),
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .align(if (lShapeBottomRatio == null) Alignment.TopCenter else Alignment.TopCenter)
+                    .padding(top = if (lShapeBottomRatio == null) 4.dp else 6.dp)
+                    .padding(horizontal = 2.dp),
+            )
+        }
+
         Text(
-            text = spec.displayRes?.let { stringResource(it) } ?: spec.label,
+            text = if (hasMods) {
+                // 主键只显示自己的名字，不再带修饰键前缀
+                binding!!.primaryKey.let { primaryDisplayName(it) }
+            } else {
+                spec.displayRes?.let { stringResource(it) } ?: spec.label
+            },
             color = UiText,
-            fontSize = if (spec.label.length > 2) 9.sp else 13.sp,
+            fontSize = if (hasMods) 14.sp else if (spec.label.length > 2) 9.sp else 13.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
             textAlign = TextAlign.Center,
             // L 形下半只有右半，整体居中会显得偏下，放到上半部分的中心
             modifier = if (lShapeBottomRatio == null) {
-                Modifier.align(Alignment.Center)
+                if (hasMods) Modifier.align(Alignment.Center).padding(top = 7.dp)
+                else Modifier.align(Alignment.Center)
             } else {
                 Modifier.align(Alignment.TopCenter).padding(top = 6.dp)
             },
@@ -287,4 +312,32 @@ private fun KeyPreview(
             fontWeight = FontWeight.Bold,
         )
     }
+}
+
+/** 修饰键在键面上的短名 */
+private fun modShortName(key: String): String = when (key) {
+    "Control_L" -> "Ctrl"
+    "Shift_L" -> "Shift"
+    "Alt_L" -> "Alt"
+    "Super_L" -> "Win"
+    else -> key
+}
+
+/** 主键在键面上的显示名 */
+private fun primaryDisplayName(key: String): String = when (key) {
+    "Return" -> "Enter"
+    "BackSpace" -> "⌫"
+    "space" -> "␣"
+    "Escape" -> "Esc"
+    "CapsLock" -> "CAP"
+    "Prior" -> "PgUp"
+    "Next" -> "PgDn"
+    "Insert" -> "Ins"
+    "Delete" -> "Del"
+    "Print" -> "PrtSc"
+    "Up" -> "↑"
+    "Down" -> "↓"
+    "Left" -> "←"
+    "Right" -> "→"
+    else -> key
 }
