@@ -228,6 +228,17 @@ private fun qRow(slots: SlotConfig): List<KeySpec> =
 internal fun buildKeyboard(slots: SlotConfig): KeyboardLayout = KeyboardLayout(
     rowWeights = listOf(0.82f, 1f, 1f, 1f, 1f),
     keys = buildList {
+        // Enter 最先声明：它跨行且包围盒盖住了 ↑ 的左半边，
+        // 若声明在后面会连触摸一起抢走，导致 ↑ 点不动。
+        // 这里靠后声明在上层的规则，让 ↑ 盖回去。
+        add(
+            KeyPos(
+                spec = KeySpec("Enter", send = "Return", kind = KeyKind.Accent),
+                row = 2, start = 12f, span = 2f, rowSpan = 2,
+                lShapeBottomRatio = 0.5f,
+            )
+        )
+
         // 行 0：Esc + 13 个槽位（Esc 占 1 格，剩下 13 格全部利用）
         add(KeyPos(KeySpec("Esc", send = "Escape", kind = KeyKind.Action), 0, 0f, 1f))
         repeat(13) { i ->
@@ -265,14 +276,6 @@ internal fun buildKeyboard(slots: SlotConfig): KeyboardLayout = KeyboardLayout(
         add(KeyPos(KeySpec("↓", send = "Down", kind = KeyKind.Modifier), 4, 12f, 1f))
         add(KeyPos(KeySpec("→", send = "Right", kind = KeyKind.Modifier), 4, 13f, 1f))
 
-        // Enter：跨行 2~3，上半全宽，下半只有右半
-        add(
-            KeyPos(
-                spec = KeySpec("Enter", send = "Return", kind = KeyKind.Accent),
-                row = 2, start = 12f, span = 2f, rowSpan = 2,
-                lShapeBottomRatio = 0.5f,
-            )
-        )
     },
 )
 

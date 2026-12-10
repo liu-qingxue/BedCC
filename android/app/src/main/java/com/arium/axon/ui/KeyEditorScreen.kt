@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +52,7 @@ internal fun KeyEditorScreen(
     var editingSlot by remember { mutableStateOf(initialSlot) }
 
     val layout = remember(slots) { buildKeyboard(slots) }
+    val colorRules = store.colorRules
     remember(layout) { layout.validateInDebug() }
 
     // 编辑页不发送任何按键，给一个空实现
@@ -58,6 +60,7 @@ internal fun KeyEditorScreen(
     val state = remember { KeyboardState() }
     val locks = store.modifierLocks
 
+    CompositionLocalProvider(LocalColorRules provides colorRules) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -155,6 +158,7 @@ internal fun KeyEditorScreen(
                 onDismiss = { editingSlot = null },
             )
         }
+    }
     }
 }
 

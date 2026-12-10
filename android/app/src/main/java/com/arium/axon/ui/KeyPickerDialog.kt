@@ -76,7 +76,11 @@ internal fun KeyPickerDialog(
         // ---- 左：修饰键（固定不动）  右：主键（占满剩余高度）----
         // 横屏下高度紧张，固定内容竖排在左侧，主键区才能拿到全部高度。
         Row(modifier = Modifier.weight(1f)) {
-            Column(modifier = Modifier.width(96.dp)) {
+            Column(
+                modifier = Modifier
+                    .width(96.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
                 Text("修饰键", color = UiTextDim, fontSize = 12.sp)
                 Spacer(Modifier.height(6.dp))
                 ModifierKeys.forEach { (label, key) ->

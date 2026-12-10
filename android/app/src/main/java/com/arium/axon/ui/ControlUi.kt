@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -119,6 +120,7 @@ fun ControlRoot(
     // 布局由槽位配置生成。空槽位也会占位，几何形状不随内容变化。
     val slots = store?.slotConfig ?: DefaultSlots
     val keyboardLayout = remember(slots) { buildKeyboard(slots) }
+    val colorRules = store?.colorRules ?: ColorRuleSet()
     // 自检：不自洽就直接失败，而不是画出错位的键盘
     remember(keyboardLayout) { keyboardLayout.validateInDebug() }
     var showExitDialog by remember { mutableStateOf(false) }
@@ -154,6 +156,7 @@ fun ControlRoot(
 
     // 背景铺满整屏，内容区避开状态栏与导航栏，否则顶部按钮会被状态栏盖住、
     // 边缘控件还会被系统的下拉/返回手势区抢走触摸。
+    CompositionLocalProvider(LocalColorRules provides colorRules) {
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -215,6 +218,7 @@ fun ControlRoot(
                 }
             }
 
+            // 键面颜色规则往下传：槽位带哪些修饰键靠颜色表达
             // 底部操作条：两个控制页共用，设置按钮位置一致
             ControlTopBar(
                     mode = mode,
@@ -262,6 +266,7 @@ fun ControlRoot(
                 onCancel = { showExitDialog = false },
             )
         }
+    }
     }
 }
 

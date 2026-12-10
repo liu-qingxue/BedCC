@@ -76,6 +76,7 @@ fun SettingsScreen(
     var serverPort by remember { mutableIntStateOf(store.serverPort) }
     var autoConnect by remember { mutableStateOf(store.autoConnect) }
     var checkUpdates by remember { mutableStateOf(store.checkUpdates) }
+    var colorRules by remember { mutableStateOf(store.colorRules) }
 
     // 任一设置变化就整体落盘；首次进入也会执行一次，值相同，无害
     LaunchedEffect(
@@ -156,6 +157,11 @@ fun SettingsScreen(
                             onKeepKeySizeChange = { keepKeySize = it },
                             exitBehavior = exitBehavior,
                             onOpenKeyEditor = onOpenKeyEditor,
+                            colorRules = colorRules,
+                            onColorRulesChange = {
+                                colorRules = it
+                                store.saveColorRules(it)
+                            },
                             onExitBehaviorChange = { exitBehavior = it },
                         )
                     }
@@ -193,6 +199,11 @@ fun SettingsScreen(
                         exitBehavior = exitBehavior,
                         onExitBehaviorChange = { exitBehavior = it },
                         onOpenKeyEditor = onOpenKeyEditor,
+                        colorRules = colorRules,
+                        onColorRulesChange = {
+                            colorRules = it
+                            store.saveColorRules(it)
+                        },
                     )
                 }
             }

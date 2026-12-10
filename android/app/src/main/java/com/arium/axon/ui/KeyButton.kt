@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -226,6 +227,15 @@ internal fun KeyButton(
                 val swipeThreshold = 24.dp.toPx()
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
+                    // L 形键的下半左侧是空的（那里属于邻居键），不能响应。
+                    // 触摸区域必须和画出来的形状一致，否则 Enter 会盖住 ↑。
+                    if (lShapeBottomRatio != null) {
+                        val midY = size.height / 2f
+                        val cutX = size.width * (1f - lShapeBottomRatio)
+                        if (down.position.y > midY && down.position.x < cutX) {
+                            return@awaitEachGesture
+                        }
+                    }
                     pressed = true
                     var up = false
                     var dir: SwipeDir? = null
@@ -316,15 +326,11 @@ internal fun KeyButton(
         DirectionBadge(spec.dirRight, Alignment.TopEnd, altTextSize)
         DirectionBadge(spec.dirLeft, Alignment.BottomStart, altTextSize)
         DirectionBadge(spec.dirDown, Alignment.BottomEnd, altTextSize)
-        // 带修饰键的槽位：修饰键缩小放上面，主键留在下面。
-        // 原来把 "Ctrl+Shift+v" 塞成一行，修饰键一多主键就被挤没了。
+        // 槽位键：修饰键单字母贴顶，主键沉底，中间留白分开
         val binding = spec.binding
         val hasMods = binding != null && binding.modifiers.isNotEmpty()
         if (hasMods) {
             Text(
-                // 单字母 + 号连接：Ctrl+Shift → C+S。
-                // 四个修饰键时 C+S+A+W 一行放不下，允许折成两行，
-                // 宁可占高也不要被截断（截断等于信息丢失）。
                 text = binding!!.modifiers.joinToString("+") { modLetter(it) },
                 color = UiTextDim.copy(alpha = 0.9f),
                 fontSize = 7.sp,
@@ -335,15 +341,13 @@ internal fun KeyButton(
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 0.dp)
                     .padding(horizontal = 1.dp),
             )
         }
 
         Text(
             text = if (hasMods) {
-                // 主键只显示自己的名字，不再带修饰键前缀
-                binding!!.primaryKey.let { primaryDisplayName(it) }
+                primaryDisplayName(binding!!.primaryKey)
             } else {
                 spec.displayRes?.let { stringResource(it) } ?: spec.label
             },
@@ -353,11 +357,10 @@ internal fun KeyButton(
             maxLines = 1,
             textAlign = TextAlign.Center,
             // L 形下半只有右半，整体居中会显得偏下，放到上半部分的中心
-            modifier = if (lShapeBottomRatio == null) {
-                if (hasMods) Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp)
-                else Modifier.align(Alignment.Center)
-            } else {
-                Modifier.align(Alignment.TopCenter).padding(top = 6.dp)
+            modifier = when {
+                lShapeBottomRatio != null -> Modifier.align(Alignment.TopCenter).padding(top = 6.dp)
+                hasMods -> Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp)
+                else -> Modifier.align(Alignment.Center)
             },
         )
 
@@ -391,240 +394,3 @@ internal fun KeyButton(
 }
 
 /** 键外侧弹出的预览气泡。宽度随内容伸缩，最长也就 CS+Enter 这种 */
-@Composable
-private fun KeyPreview(
-    text: String,
-    highlight: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    // 内容越长字越小，避免气泡把键盘盖住一大片
-    val font = when {
-        text.length <= 2 -> 19
-        text.length == 3 -> 16
-        text.length == 4 -> 14
-        else -> 12
-    }
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (highlight) UiAccent else UiKeyModifier)
-            .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(10.dp))
-            .padding(horizontal = 6.dp, vertical = 4.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = text,
-            color = UiText,
-            fontSize = font.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 2,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-/** 取某个方向的绑定，没有则为 null */
-internal fun KeySpec.bindingFor(dir: SwipeDir): KeyBinding? = when (dir) {
-    SwipeDir.Up -> dirUp
-    SwipeDir.Down -> dirDown
-    SwipeDir.Left -> dirLeft
-    SwipeDir.Right -> dirRight
-}
-
-/** 这个方向是否配了副键 */
-private fun KeySpec.hasDirectionBinding(dir: SwipeDir): Boolean = when (dir) {
-    SwipeDir.Up -> dirUp != null
-    SwipeDir.Down -> dirDown != null
-    SwipeDir.Left -> dirLeft != null
-    SwipeDir.Right -> dirRight != null
-}
-
-/** 主键在键面上的显示名 */
-private fun primaryDisplayName(key: String): String = when (key) {
-    "Return" -> "Enter"
-    "BackSpace" -> "⌫"
-    "space" -> "␣"
-    "Escape" -> "Esc"
-    "CapsLock" -> "CAP"
-    "Prior" -> "PgUp"
-    "Next" -> "PgDn"
-    "Insert" -> "Ins"
-    "Delete" -> "Del"
-    "Print" -> "PrtSc"
-    "Up" -> "↑"
-    "Down" -> "↓"
-    "Left" -> "←"
-    "Right" -> "→"
-    else -> key
-}
-
-/**
- * 副键的紧凑写法。
- *
- * 角落只有一两个字的位置，`Ctrl+Shift+V` 这种放不下。修饰键各取首字母，
- * 用 `+` 连起来：`CS+V`。信息没有丢，肉眼也能读。
- */
-internal fun compactBindingLabel(binding: KeyBinding): String {
-    if (binding.modifiers.isEmpty()) return binding.label
-
-    // 只有 Shift 一个修饰键时，显示成它实际打出的符号：
-    // Shift+1 → !、Shift+[ → {、Shift+a → A。
-    // 这些不是独立键，是 Shift 的加工结果，显示成 "S+1" 反而看不懂。
-    if (binding.modifiers == listOf("Shift_L")) {
-        shiftSymbolOf(binding.primaryKey)?.let { return it }
-    }
-
-    return binding.modifiers.joinToString("") {
-        when (it) {
-            "Control_L" -> "C"
-            "Shift_L" -> "S"
-            "Alt_L" -> "A"
-            "Super_L" -> "W"
-            else -> it.take(1)
-        }
-    } + "+" + primaryDisplayName(binding.primaryKey)
-}
-
-/**
- * Shift + 某键 → 实际打出的字符（US 布局）。
- *
- * 只用于显示。真正的产出仍由系统按当前键盘布局决定，
- * 这里列的是最常见的那一套。
- */
-internal fun shiftSymbolOf(key: String): String? = when (key) {
-    "Grave" -> "~"
-    "1" -> "!"; "2" -> "@"; "3" -> "#"; "4" -> "$"; "5" -> "%"
-    "6" -> "^"; "7" -> "&"; "8" -> "*"; "9" -> "("; "0" -> ")"
-    "Minus" -> "_"
-    "Equal" -> "+"
-    "BracketLeft" -> "{"
-    "BracketRight" -> "}"
-    "Backslash" -> "|"
-    "Semicolon" -> ":"
-    "Apostrophe" -> "\""
-    "Comma" -> "<"
-    "Dot" -> ">"
-    "Slash" -> "?"
-    else -> if (key.length == 1 && key[0] in 'a'..'z') key.uppercase() else null
-}
-
-/** 角落显示区：固定宽高，内容在里面自适应，绝不撑开 */
-private val BadgeWidth = 34.dp
-private val BadgeHeight = 20.dp
-
-/** 角落副键：未绑定则不画 */
-@Composable
-private fun androidx.compose.foundation.layout.BoxScope.DirectionBadge(
-    binding: KeyBinding?,
-    corner: Alignment,
-    textSize: Float,
-) {
-    if (binding == null) return
-    val atStart = corner == Alignment.TopStart || corner == Alignment.BottomStart
-    val atEnd = corner == Alignment.TopEnd || corner == Alignment.BottomEnd
-    val atTop = corner == Alignment.TopStart || corner == Alignment.TopEnd
-
-    // 组合键拆两行：修饰键一行、主键一行。角落宽度固定，
-    // 单行写 "CS+v" 会横着溢出到相邻键上去。
-    val mods = binding.modifiers
-    Box(
-        modifier = Modifier
-            .align(corner)
-            .size(BadgeWidth, BadgeHeight)
-            .padding(
-                start = if (atStart) 3.dp else 0.dp,
-                end = if (atEnd) 3.dp else 0.dp,
-                top = if (atTop) 1.dp else 0.dp,
-                bottom = if (atTop) 0.dp else 1.dp,
-            ),
-        contentAlignment = when {
-            atStart && atTop -> Alignment.TopStart
-            atEnd && atTop -> Alignment.TopEnd
-            atStart -> Alignment.BottomStart
-            else -> Alignment.BottomEnd
-        },
-    ) {
-        // 只有 Shift 一个修饰键时，直接显示它打出的字符（Shift+1 → !）。
-        // 用户配的是组合，但看到的是结果，这和键面其他地方保持一致。
-        val shiftOnly = mods.size == 1 && mods[0] == "Shift_L"
-        val symbol = if (shiftOnly) shiftSymbolOf(binding.primaryKey) else null
-
-        if (mods.isEmpty()) {
-            Text(
-                text = binding.label,
-                color = UiTextDim.copy(alpha = 0.9f),
-                fontSize = (textSize * 0.9f).sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                softWrap = false,
-            )
-        } else if (symbol != null) {
-            Text(
-                text = symbol,
-                color = UiTextDim.copy(alpha = 0.9f),
-                fontSize = (textSize * 0.9f).sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                softWrap = false,
-            )
-        } else {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = mods.joinToString("") { modLetter(it) },
-                    color = UiTextDim.copy(alpha = 0.9f),
-                    fontSize = (textSize * 0.75f).sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    softWrap = false,
-                )
-                Text(
-                    text = "+" + primaryDisplayName(binding.primaryKey),
-                    color = UiTextDim.copy(alpha = 0.75f),
-                    fontSize = (textSize * 0.62f).sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    softWrap = false,
-                )
-            }
-        }
-    }
-}
-
-/** 修饰键单字母 */
-private fun modLetter(key: String): String = when (key) {
-    "Control_L" -> "C"
-    "Shift_L" -> "S"
-    "Alt_L" -> "A"
-    "Super_L" -> "W"
-    else -> key.take(1)
-}
-
-
-/** 气泡贴在键的外侧，尺寸跟随键本身 */
-private class KeyPreviewPositionProvider(
-    private val dir: SwipeDir,
-    private val x: Int,
-    private val y: Int,
-    private val w: Int,
-    private val h: Int,
-) : androidx.compose.ui.window.PopupPositionProvider {
-    override fun calculatePosition(
-        anchorBounds: androidx.compose.ui.unit.IntRect,
-        windowSize: androidx.compose.ui.unit.IntSize,
-        layoutDirection: androidx.compose.ui.unit.LayoutDirection,
-        popupContentSize: androidx.compose.ui.unit.IntSize,
-    ): androidx.compose.ui.unit.IntOffset {
-        val gap = 4
-        val px = when (dir) {
-            SwipeDir.Left -> x - popupContentSize.width - gap
-            SwipeDir.Right -> x + w + gap
-            else -> x + (w - popupContentSize.width) / 2
-        }
-        val py = when (dir) {
-            SwipeDir.Up -> y - popupContentSize.height - gap
-            SwipeDir.Down -> y + h + gap
-            else -> y + (h - popupContentSize.height) / 2
-        }
-        return androidx.compose.ui.unit.IntOffset(px, py)
-    }
-}

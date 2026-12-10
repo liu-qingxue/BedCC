@@ -41,15 +41,23 @@ class ShiftDisplayTest {
         assertEquals("Z", compactBindingLabel(KeyBinding("Shift+z", listOf("Shift_L", "z"))))
     }
 
+    /** 副键只显示主键，修饰键由颜色表达 */
     @Test
-    fun `多修饰键不平铺成符号`() {
-        // Ctrl+Shift+V 没有对应的「单一符号」，用紧凑写法
-        assertEquals("CS+v", compactBindingLabel(KeyBinding("Ctrl+Shift+v", listOf("Control_L", "Shift_L", "v"))))
+    fun `多修饰键只显示主键`() {
+        assertEquals(
+            "v",
+            compactBindingLabel(KeyBinding("Ctrl+Shift+v", listOf("Control_L", "Shift_L", "v"))),
+        )
+        assertEquals(
+            "v",
+            compactBindingLabel(KeyBinding("Ctrl+V", listOf("Control_L", "v"))),
+        )
     }
 
     @Test
     fun `单键绑定原样显示`() {
         assertEquals("F5", compactBindingLabel(KeyBinding.single("F5", "F5")))
+        // 主键是键名，显示成对应的字符
         assertEquals("[", compactBindingLabel(KeyBinding.single("[", "BracketLeft")))
     }
 

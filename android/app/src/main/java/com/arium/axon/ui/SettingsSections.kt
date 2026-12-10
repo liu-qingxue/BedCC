@@ -188,6 +188,8 @@ internal fun RightColumn(
     exitBehavior: ExitChoice?,
     onExitBehaviorChange: (ExitChoice?) -> Unit,
     onOpenKeyEditor: () -> Unit,
+    colorRules: ColorRuleSet,
+    onColorRulesChange: (ColorRuleSet) -> Unit,
 ) {
     SettingsCard {
         Row(
@@ -205,6 +207,10 @@ internal fun RightColumn(
             Text(text = "编辑 →", color = UiAccent, fontSize = 13.sp)
         }
     }
+
+    Spacer(Modifier.height(10.dp))
+
+    ColorRulesCard(rules = colorRules, onChange = onColorRulesChange)
 
     Spacer(Modifier.height(10.dp))
 
