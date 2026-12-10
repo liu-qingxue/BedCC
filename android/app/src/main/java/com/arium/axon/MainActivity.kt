@@ -15,6 +15,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import android.content.res.Configuration
 import java.util.Locale
 import com.arium.axon.network.AppUpdater
@@ -129,6 +131,20 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
                     }
                     else -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                 }
+            }
+            // 控制页进入沉浸式：隐藏状态栏，把那条高度让给按键区。
+            // 首页/设置页保持原样，不然用户找不到系统时间的参照。
+            DisposableEffect(currentScreen) {
+                val controller = WindowInsetsControllerCompat(window, window.decorView)
+                if (currentScreen == AppScreen.Control) {
+                    controller.hide(WindowInsetsCompat.Type.statusBars())
+                    // 从顶边下拉仍能临时唤出，不把用户困死
+                    controller.systemBarsBehavior =
+                        WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                } else {
+                    controller.show(WindowInsetsCompat.Type.statusBars())
+                }
+                onDispose { controller.show(WindowInsetsCompat.Type.statusBars()) }
             }
             val prefs = remember { getSharedPreferences("axon_prefs", MODE_PRIVATE) }
             // 启动即尝试自动连接：开关在设置里，默认开。
@@ -253,8 +269,9 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
                                             recreate()
                                         },
                                         onBack = {
-                                            // 有活跃连接就回控制页，否则回首页
-                                            currentScreen = if (activeClient != null) {
+                                            // 回到进入设置前那个页面。不能用 activeClient 判断：
+                                            // 从首页进设置时后台可能还有连接，那会错跳回控制页。
+                                            currentScreen = if (settingsFromControl) {
                                                 AppScreen.Control
                                             } else {
                                                 AppScreen.Start

@@ -51,3 +51,5 @@ dist/
 
 # 密码
 /android/keystore.properties
+# 其他私人
+/my

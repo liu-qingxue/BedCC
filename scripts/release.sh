@@ -122,99 +122,11 @@ if [ "$DRY_RUN" -eq 0 ]; then
     [ -z "$(git -C "$ROOT" status --porcelain)" ] || die "工作区有未提交改动，先提交"
 fi
 
-# ---- 编译 ----
-say "编译服务端（Linux）"
-cargo build --release --manifest-path "$ROOT/server-rust/Cargo.toml"
-
-say "编译服务端（Windows）"
-if command -v x86_64-w64-mingw32-gcc >/dev/null; then
-    cargo build --release --target x86_64-pc-windows-gnu \
-        --manifest-path "$ROOT/server-rust/Cargo.toml"
-else
-    warn "未安装 mingw-w64-gcc，跳过 Windows 产物"
-fi
-
-say "编译 Android APK（release，未签名）"
-(cd "$ROOT/android" && ./gradlew :app:assembleRelease -q)
-
-mkdir -p "$DIST"
-
-# ---- 签名 ----
-# 不放在 Gradle 里：那样密码得写进 properties 或环境变量，总归要落盘。
-# apksigner 会交互式提示输入，密码只在内存里停几秒。
-KEYSTORE="${BEDCC_KEYSTORE:-/home/liuqingxue/secret/andriod-signature-key/BedCC/bedcc-release.jks}"
-KEY_ALIAS="${BEDCC_KEY_ALIAS:-bedcc}"
-
-[ -f "$KEYSTORE" ] || die "找不到密钥文件：$KEYSTORE
-可用 BEDCC_KEYSTORE 环境变量指定路径"
-
-APKSIGNER=$(ls -1 "${ANDROID_HOME:-$HOME/Android/Sdk}"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
-[ -n "$APKSIGNER" ] || die "找不到 apksigner，检查 Android SDK 的 build-tools"
-
-say "签名 APK"
-UNSIGNED_APK="$ROOT/android/app/build/outputs/apk/release/app-release-unsigned.apk"
-[ -f "$UNSIGNED_APK" ] || die "找不到未签名 APK：$UNSIGNED_APK"
-
-# 密码通过 stdin 输给 apksigner，不走它的英文交互界面：
-# 这样提示语可控、且失败时不会泼一屏 Java 堆栈。
-ERRLOG=$(mktemp)
-signed=0
-for attempt in 1 2 3; do
-    rm -f "$DIST/bedcc-android.apk"
-
-    printf '  密钥密码（输入不显示）：'
-    IFS= read -rs ks_pass
-    echo
-
-    if printf '%s\n' "$ks_pass" | "$APKSIGNER" sign \
-            --ks "$KEYSTORE" \
-            --ks-key-alias "$KEY_ALIAS" \
-            --ks-pass stdin \
-            --out "$DIST/bedcc-android.apk" \
-            "$UNSIGNED_APK" >/dev/null 2>"$ERRLOG"; then
-        unset ks_pass
-        signed=1
-        break
-    fi
-    unset ks_pass
-
-    # 只转述关键原因，不把整个堆栈倒给用户
-    reason=$(grep -m1 -iE "password was incorrect|bad padding|not found|no key|invalid" "$ERRLOG" \
-             || grep -m1 -E "^(java\.|Caused by)" "$ERRLOG" \
-             || echo "未知错误")
-    case "$reason" in
-        *password*|*padding*) echo "  密码不对。" ;;
-        *not\ found*|*no\ key*) echo "  找不到别名 $KEY_ALIAS，检查密钥文件是否正确。" ;;
-        *) echo "  签名失败：$reason" ;;
-    esac
-
-    [ "$attempt" -lt 3 ] && echo "  再试一次（$attempt/3）…"
-done
-rm -f "$ERRLOG"
-
-[ "$signed" -eq 1 ] || die "签名连续失败，已放弃。\n密钥：$KEYSTORE\n别名：$KEY_ALIAS"
-
-# 确认签名真的上去了，免得发一个装不上的包出去
-"$APKSIGNER" verify --print-certs "$DIST/bedcc-android.apk" | head -2
-
-# ---- 收集其余产物：名字必须与更新逻辑里的常量一致 ----
-say "整理服务端产物到 dist/"
-
-install_artifact() {
-    local src="$1" dst="$2"
-    [ -f "$src" ] || die "找不到产物：$src"
-    cp -f "$src" "$DIST/$dst"
-    chmod 755 "$DIST/$dst" 2>/dev/null || true
-    printf '  %-32s %s\n' "$dst" "$(du -h "$DIST/$dst" | cut -f1)"
-}
-
-install_artifact "$ROOT/server-rust/target/release/bedcc" \
-                 "bedcc-linux-x86_64"
-
-if [ -f "$ROOT/server-rust/target/x86_64-pc-windows-gnu/release/bedcc.exe" ]; then
-    install_artifact "$ROOT/server-rust/target/x86_64-pc-windows-gnu/release/bedcc.exe" \
-                     "bedcc-windows-x86_64.exe"
-fi
+# ---- 编译 + 签名 ----
+# 产物规则（固定文件名、APK 签名）全部由 build.sh 维护，这里只负责调用，
+# 免得同一套命名规则散落在两个地方、改一处漏一处。
+say "构建产物"
+"$ROOT/scripts/build.sh"
 
 if [ "$DRY_RUN" -eq 1 ]; then
     say "dry-run：产物已生成于 dist/，未推送"
