@@ -77,6 +77,7 @@ fun SettingsScreen(
     var autoConnect by remember { mutableStateOf(store.autoConnect) }
     var checkUpdates by remember { mutableStateOf(store.checkUpdates) }
     var colorRules by remember { mutableStateOf(store.colorRules) }
+    var tab by remember { mutableStateOf(SettingsTab.Control) }
 
     // 任一设置变化就整体落盘；首次进入也会执行一次，值相同，无害
     LaunchedEffect(
@@ -113,101 +114,145 @@ fun SettingsScreen(
         SettingsHeader(onBack = onBack, onDisconnect = onDisconnect)
         Spacer(Modifier.height(10.dp))
 
-        // 宽屏两列、窄屏单列；竖屏下两列会挤成一条缝
+        // 左侧分类 + 右侧详情。窄屏时分类横排在上，宽屏时竖排居左。
         BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f)) {
-            val twoColumns = maxWidth >= 600.dp
-            if (twoColumns) {
+            val sideRail = maxWidth >= 600.dp
+            if (sideRail) {
                 Row(modifier = Modifier.fillMaxSize()) {
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .verticalScroll(rememberScrollState()),
-                    ) {
-                        LeftColumn(
-                            sensitivity = sensitivity,
-                            onSensitivityChange = { sensitivity = it },
-                            altTextSize = altTextSize,
-                            onAltTextSizeChange = { altTextSize = it },
-                            longPressMs = longPressMs,
-                            onLongPressMsChange = { longPressMs = it },
-                            language = language,
-                            onLanguageChange = onLanguageChange,
-                            serverPort = serverPort,
-                            onServerPortChange = { serverPort = it },
-                            autoConnect = autoConnect,
-                            onAutoConnectChange = { autoConnect = it },
-                            checkUpdates = checkUpdates,
-                            onCheckUpdatesChange = { checkUpdates = it },
-                        )
+                    Column(modifier = Modifier.width(120.dp).fillMaxHeight()) {
+                        SettingsTabRail(current = tab, onSelect = { tab = it })
                     }
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(14.dp))
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
                             .verticalScroll(rememberScrollState()),
                     ) {
-                        RightColumn(
-                            modifierLocks = modifierLocks,
-                            onModifierLocksChange = { modifierLocks = it },
+                        SettingsTabContent(
+                            tab = tab,
+                            sensitivity = sensitivity, onSensitivityChange = { sensitivity = it },
+                            altTextSize = altTextSize, onAltTextSizeChange = { altTextSize = it },
+                            longPressMs = longPressMs, onLongPressMsChange = { longPressMs = it },
+                            modifierLocks = modifierLocks, onModifierLocksChange = { modifierLocks = it },
                             suggestionsEnabled = suggestionsEnabled,
                             onSuggestionsEnabledChange = { suggestionsEnabled = it },
-                            keepKeySize = keepKeySize,
-                            onKeepKeySizeChange = { keepKeySize = it },
-                            exitBehavior = exitBehavior,
-                            onOpenKeyEditor = onOpenKeyEditor,
-                            colorRules = colorRules,
-                            onColorRulesChange = {
+                            keepKeySize = keepKeySize, onKeepKeySizeChange = { keepKeySize = it },
+                            colorRules = colorRules, onColorRulesChange = {
                                 colorRules = it
                                 store.saveColorRules(it)
                             },
-                            onExitBehaviorChange = { exitBehavior = it },
+                            serverPort = serverPort, onServerPortChange = { serverPort = it },
+                            autoConnect = autoConnect, onAutoConnectChange = { autoConnect = it },
+                            language = language, onLanguageChange = onLanguageChange,
+                            checkUpdates = checkUpdates, onCheckUpdatesChange = { checkUpdates = it },
+                            exitBehavior = exitBehavior, onExitBehaviorChange = { exitBehavior = it },
+                            onOpenKeyEditor = onOpenKeyEditor,
                         )
                     }
                 }
             } else {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState()),
-                ) {
-                    LeftColumn(
-                        sensitivity = sensitivity,
-                        onSensitivityChange = { sensitivity = it },
-                        altTextSize = altTextSize,
-                        onAltTextSizeChange = { altTextSize = it },
-                        longPressMs = longPressMs,
-                        onLongPressMsChange = { longPressMs = it },
-                        language = language,
-                        onLanguageChange = onLanguageChange,
-                        serverPort = serverPort,
-                        onServerPortChange = { serverPort = it },
-                        autoConnect = autoConnect,
-                        onAutoConnectChange = { autoConnect = it },
-                        checkUpdates = checkUpdates,
-                        onCheckUpdatesChange = { checkUpdates = it },
-                    )
+                Column(modifier = Modifier.fillMaxSize()) {
+                    // 窄屏：分类横排，放在内容上方
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        SettingsTab.entries.forEach { entry ->
+                            val selected = entry == tab
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 4.dp)
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .background(if (selected) UiAccent.copy(alpha = 0.16f) else UiPlate)
+                                    .clickable { tab = entry }
+                                    .padding(vertical = 8.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = entry.label,
+                                    color = if (selected) UiText else UiTextDim,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                )
+                            }
+                        }
+                    }
                     Spacer(Modifier.height(10.dp))
-                    RightColumn(
-                        modifierLocks = modifierLocks,
-                        onModifierLocksChange = { modifierLocks = it },
-                        suggestionsEnabled = suggestionsEnabled,
-                        onSuggestionsEnabledChange = { suggestionsEnabled = it },
-                        keepKeySize = keepKeySize,
-                        onKeepKeySizeChange = { keepKeySize = it },
-                        exitBehavior = exitBehavior,
-                        onExitBehaviorChange = { exitBehavior = it },
-                        onOpenKeyEditor = onOpenKeyEditor,
-                        colorRules = colorRules,
-                        onColorRulesChange = {
-                            colorRules = it
-                            store.saveColorRules(it)
-                        },
-                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState()),
+                    ) {
+                        SettingsTabContent(
+                            tab = tab,
+                            sensitivity = sensitivity, onSensitivityChange = { sensitivity = it },
+                            altTextSize = altTextSize, onAltTextSizeChange = { altTextSize = it },
+                            longPressMs = longPressMs, onLongPressMsChange = { longPressMs = it },
+                            modifierLocks = modifierLocks, onModifierLocksChange = { modifierLocks = it },
+                            suggestionsEnabled = suggestionsEnabled,
+                            onSuggestionsEnabledChange = { suggestionsEnabled = it },
+                            keepKeySize = keepKeySize, onKeepKeySizeChange = { keepKeySize = it },
+                            colorRules = colorRules, onColorRulesChange = {
+                                colorRules = it
+                                store.saveColorRules(it)
+                            },
+                            serverPort = serverPort, onServerPortChange = { serverPort = it },
+                            autoConnect = autoConnect, onAutoConnectChange = { autoConnect = it },
+                            language = language, onLanguageChange = onLanguageChange,
+                            checkUpdates = checkUpdates, onCheckUpdatesChange = { checkUpdates = it },
+                            exitBehavior = exitBehavior, onExitBehaviorChange = { exitBehavior = it },
+                            onOpenKeyEditor = onOpenKeyEditor,
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+/** 按选中的分类渲染对应内容 */
+@Composable
+private fun SettingsTabContent(
+    tab: SettingsTab,
+    sensitivity: Float, onSensitivityChange: (Float) -> Unit,
+    altTextSize: Float, onAltTextSizeChange: (Float) -> Unit,
+    longPressMs: Float, onLongPressMsChange: (Float) -> Unit,
+    modifierLocks: ModifierLockConfig, onModifierLocksChange: (ModifierLockConfig) -> Unit,
+    suggestionsEnabled: Boolean, onSuggestionsEnabledChange: (Boolean) -> Unit,
+    keepKeySize: Boolean, onKeepKeySizeChange: (Boolean) -> Unit,
+    colorRules: ColorRuleSet, onColorRulesChange: (ColorRuleSet) -> Unit,
+    serverPort: Int, onServerPortChange: (Int) -> Unit,
+    autoConnect: Boolean, onAutoConnectChange: (Boolean) -> Unit,
+    language: String, onLanguageChange: (String) -> Unit,
+    checkUpdates: Boolean, onCheckUpdatesChange: (Boolean) -> Unit,
+    exitBehavior: ExitChoice?, onExitBehaviorChange: (ExitChoice?) -> Unit,
+    onOpenKeyEditor: () -> Unit,
+) {
+    when (tab) {
+        SettingsTab.Control -> ControlTab(
+            sensitivity = sensitivity, onSensitivityChange = onSensitivityChange,
+            altTextSize = altTextSize, onAltTextSizeChange = onAltTextSizeChange,
+            longPressMs = longPressMs, onLongPressMsChange = onLongPressMsChange,
+        )
+        SettingsTab.Keyboard -> KeyboardTab(
+            modifierLocks = modifierLocks, onModifierLocksChange = onModifierLocksChange,
+            suggestionsEnabled = suggestionsEnabled,
+            onSuggestionsEnabledChange = onSuggestionsEnabledChange,
+            keepKeySize = keepKeySize, onKeepKeySizeChange = onKeepKeySizeChange,
+            onOpenKeyEditor = onOpenKeyEditor,
+        )
+        SettingsTab.Appearance -> AppearanceTab(
+            colorRules = colorRules, onColorRulesChange = onColorRulesChange,
+        )
+        SettingsTab.Connection -> ConnectionTab(
+            serverPort = serverPort, onServerPortChange = onServerPortChange,
+            autoConnect = autoConnect, onAutoConnectChange = onAutoConnectChange,
+        )
+        SettingsTab.About -> AboutTab(
+            language = language, onLanguageChange = onLanguageChange,
+            checkUpdates = checkUpdates, onCheckUpdatesChange = onCheckUpdatesChange,
+            exitBehavior = exitBehavior, onExitBehaviorChange = onExitBehaviorChange,
+        )
     }
 }
 
