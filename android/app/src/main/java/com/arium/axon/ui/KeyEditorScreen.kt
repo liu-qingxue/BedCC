@@ -113,13 +113,7 @@ internal fun KeyEditorScreen(
                             row.forEach { spec ->
                                 val slotId = Slots.sideColumn(slotIndex)
                                 KeyCell(
-                                    spec = slots[slotId]?.let { binding ->
-                                        KeySpec(
-                                            label = binding.label,
-                                            send = binding.primaryKey,
-                                            kind = KeyKind.Action,
-                                        )
-                                    } ?: EmptyKey,
+                                    spec = slots.toSpec(slotId),
                                     state = state,
                                     modifierLocks = locks,
                                     altTextSize = 10f,

@@ -269,7 +269,7 @@ internal fun buildKeyboard(slots: SlotConfig): KeyboardLayout = KeyboardLayout(
 )
 
 /** 槽位内容转成键规格；空槽用 EmptyKey 占位 */
-private fun SlotConfig.toSpec(slotId: String): KeySpec {
+internal fun SlotConfig.toSpec(slotId: String): KeySpec {
     val binding = this[slotId] ?: return EmptyKey
     return KeySpec(
         label = binding.label,

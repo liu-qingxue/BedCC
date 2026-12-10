@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -123,6 +124,11 @@ fun ControlRoot(
     var showExitDialog by remember { mutableStateOf(false) }
     var exitRemember by remember { mutableStateOf(false) }
     val kbState = remember { KeyboardState() }
+    // 离开控制页时把本地修饰键状态清零。通道断开时后端状态已经归零，
+    // 本地若还留着「Ctrl 按着」，下次进来第一次按键就会带上不该有的修饰。
+    DisposableEffect(Unit) {
+        onDispose { resetModifiersLocal(kbState) }
+    }
     val backOwner = LocalOnBackPressedDispatcherOwner.current
     val activity = LocalContext.current.findActivity()
     val view = LocalView.current
@@ -203,6 +209,7 @@ fun ControlRoot(
                         sink = sink,
                         onOpenSettings = onOpenSettings,
                         layout = keyboardLayout,
+                        slots = slots,
                         onEditSlot = onEditSlot,
                     )
                 }

@@ -44,6 +44,7 @@ internal fun KeyboardPage(
     sink: ControlSink,
     onOpenSettings: () -> Unit,
     layout: KeyboardLayout,
+    slots: SlotConfig,
     modifier: Modifier = Modifier,
     editing: Boolean = false,
     onSlotClick: (String) -> Unit = {},
@@ -108,7 +109,8 @@ internal fun KeyboardPage(
                         row.forEach { spec ->
                             val slotId = Slots.sideColumn(slotIndex)
                             KeyCell(
-                                spec = spec,
+                                // 右侧格子同样走配置，不能直接用 FunctionColumn 的静态键
+                                spec = slots.toSpec(slotId),
                                 state = state,
                                 modifierLocks = modifierLocks,
                                 altTextSize = altTextSize,

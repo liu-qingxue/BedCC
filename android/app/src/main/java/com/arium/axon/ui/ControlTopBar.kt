@@ -34,14 +34,57 @@ private fun isActive(spec: KeySpec, state: KeyboardState): Boolean = when (spec.
     else -> false
 }
 
-/** 长按修饰键时直接改写状态，松手立即复原 */
-private fun setModifierActive(state: KeyboardState, spec: KeySpec, value: Boolean) {
-    when (spec.label) {
-        "Shift" -> state.shift = value
-        "Ctrl" -> state.ctrl = value
-        "Alt" -> state.alt = value
-        "Win" -> state.win = value
+/**
+ * 修饰键状态的唯一写入口。
+ *
+ * 「改本地状态」和「发 down/up」必须成对发生：只改状态不发消息，后端会卡在
+ * 按下；只发消息不改状态，本地下次判定就会重复发送或漏发。
+ * 把所有修饰键操作都收口到这里，就不会出现其中一半被漏掉的情况。
+ *
+ * 可靠性来自传输层：WS 基于 TCP，消息不丢不乱序，所以「发了就一定到」。
+ * 唯一会失同步的是断线，由 [resetModifiersLocal] 在离开控制页时兜底。
+ */
+internal fun applyModifier(
+    key: String,
+    down: Boolean,
+    state: KeyboardState,
+    sink: ControlSink,
+) {
+    when (key) {
+        "Shift_L" -> state.shift = down
+        "Control_L" -> state.ctrl = down
+        "Alt_L" -> state.alt = down
+        "Super_L" -> state.win = down
+        else -> return
     }
+    sink.key(key, down)
+}
+
+/**
+ * 按下一个槽位绑定。
+ *
+ * 组合键的「按住」语义：修饰键全程按着，主键跟随手指。
+ * 所以按下时先把修饰键压住，再压主键；松开时反过来。
+ * 快速点击自然退化成「按下就松开」，不需要另设一条路径。
+ */
+internal fun pressBinding(binding: KeyBinding, state: KeyboardState, sink: ControlSink) {
+    clearAllModifiers(state, sink)
+    binding.modifiers.forEach { sink.key(it, true) }
+    sink.key(binding.primaryKey, true)
+}
+
+/** 松开一个槽位绑定：先抬主键，再逆序抬修饰键 */
+internal fun releaseBinding(binding: KeyBinding, sink: ControlSink) {
+    sink.key(binding.primaryKey, false)
+    binding.modifiers.reversed().forEach { sink.key(it, false) }
+}
+
+/** 只清本地状态，不发消息。用于断线/离开控制页，此时通道已经不可用 */
+internal fun resetModifiersLocal(state: KeyboardState) {
+    state.shift = false
+    state.ctrl = false
+    state.alt = false
+    state.win = false
 }
 
 /**
@@ -62,7 +105,7 @@ private fun modifierProtocolName(label: String): String? = when (label) {
  *
  * 组合效果（Ctrl+C）由服务端根据「此刻哪些键按着」计算。
  */
-private fun dispatch(
+internal fun dispatch(
     spec: KeySpec,
     swipedUp: Boolean,
     state: KeyboardState,
@@ -98,14 +141,18 @@ private fun dispatch(
 
     // 其他修饰键：翻转状态并同步 down/up
     modifierProtocolName(spec.label)?.let { modName ->
-        val next = !isActive(spec, state)
-        setModifierActive(state, spec, next)
-        sink.key(modName, next)
+        applyModifier(modName, !isActive(spec, state), state, sink)
         return
     }
 
-    // 槽位绑定：可能是组合键（如 Ctrl+C），按序列依次操作
+    // 槽位绑定：可能是组合键（如 Ctrl+Shift+V）
+    //
+    // 执行前必须先清掉所有已按下的修饰键。否则面板上锁定着的 Shift / Ctrl
+    // 会和组合键自身的修饰键叠加，服务端拼出来的是 Ctrl+Shift+Shift+V 这种
+    // 状态不一致的东西，表现就是「按了没反应」或打出意外的字符。
     spec.binding?.let { binding ->
+        clearAllModifiers(state, sink)
+
         binding.modifiers.forEach { sink.key(it, true) }
         sink.key(binding.primaryKey, true)
         sink.key(binding.primaryKey, false)
@@ -130,16 +177,30 @@ private fun dispatch(
     releaseModifiers(state, modifierLocks, sink)
 }
 
+/**
+ * 释放所有修饰键，不管它是锁定还是一次性。
+ *
+ * 组合键执行前调用：组合键自己会按下需要的修饰键，之前残留的状态
+ * 只会干扰结果。锁定状态也一并清掉，因为「锁定」的语义是「下一次
+ * 按键带上它」，而组合键已经把自己的修饰键带上了。
+ */
+internal fun clearAllModifiers(state: KeyboardState, sink: ControlSink) {
+    if (state.shift) applyModifier("Shift_L", false, state, sink)
+    if (state.ctrl) applyModifier("Control_L", false, state, sink)
+    if (state.alt) applyModifier("Alt_L", false, state, sink)
+    if (state.win) applyModifier("Super_L", false, state, sink)
+}
+
 /** 释放处于一次性模式的修饰键；锁定模式的不动 */
 private fun releaseModifiers(
     state: KeyboardState,
     locks: ModifierLockConfig,
     sink: ControlSink,
 ) {
-    if (state.shift && !locks.shift) { state.shift = false; sink.key("Shift_L", false) }
-    if (state.ctrl && !locks.ctrl) { state.ctrl = false; sink.key("Control_L", false) }
-    if (state.alt && !locks.alt) { state.alt = false; sink.key("Alt_L", false) }
-    if (state.win && !locks.win) { state.win = false; sink.key("Super_L", false) }
+    if (state.shift && !locks.shift) applyModifier("Shift_L", false, state, sink)
+    if (state.ctrl && !locks.ctrl) applyModifier("Control_L", false, state, sink)
+    if (state.alt && !locks.alt) applyModifier("Alt_L", false, state, sink)
+    if (state.win && !locks.win) applyModifier("Super_L", false, state, sink)
 }
 
 /** 把状态判定与回调接好，交给 KeyButton 只管画和收手势 */
@@ -176,20 +237,16 @@ internal fun KeyCell(
         onHoldStart = {
             when {
                 spec.button != null -> sink.button(spec.button, true)
-                isModifierKey(spec) -> {
-                    setModifierActive(state, spec, true)
-                    modName?.let { sink.key(it, true) }
-                }
+                spec.binding != null -> pressBinding(spec.binding!!, state, sink)
+                isModifierKey(spec) -> modName?.let { applyModifier(it, true, state, sink) }
                 else -> sink.key(spec.send, true)
             }
         },
         onHoldEnd = {
             when {
                 spec.button != null -> sink.button(spec.button, false)
-                isModifierKey(spec) -> {
-                    setModifierActive(state, spec, false)
-                    modName?.let { sink.key(it, false) }
-                }
+                spec.binding != null -> releaseBinding(spec.binding!!, sink)
+                isModifierKey(spec) -> modName?.let { applyModifier(it, false, state, sink) }
                 else -> {
                     sink.key(spec.send, false)
                     // 按住结束，一次性修饰键也要跟着释放
