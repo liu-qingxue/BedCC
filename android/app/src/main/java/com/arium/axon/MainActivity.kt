@@ -28,6 +28,7 @@ import com.arium.axon.network.WebSocketClient
 import com.arium.axon.theme.AxonTheme
 import com.arium.axon.ui.ConnectScreen
 import com.arium.axon.ui.ConnectingScreen
+import com.arium.axon.ui.ControlMode
 import com.arium.axon.ui.ControlScreen
 import com.arium.axon.ui.QrScannerScreen
 import com.arium.axon.ui.SettingsScreen
@@ -86,6 +87,9 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
     private var serverPort by mutableStateOf(6969)
     /// 设置页从控制页进入（横屏）还是从首页进入（竖屏）
     private var settingsFromControl by mutableStateOf(false)
+    // 控制页停在鼠标页还是键盘页。必须放在 Activity 上：
+    // 从设置页返回时整棵 ControlScreen 会重建，放在里面的 remember 会丢。
+    private var controlMode by mutableStateOf(ControlMode.Mouse)
     /// USB 端口自动扫描队列；非空且正在扫描时，连接失败会继续试下一个
     private var usbPortQueue = mutableListOf<Int>()
     private var usbScanning = false
@@ -247,6 +251,8 @@ class MainActivity : ComponentActivity(), WebSocketClient.WebSocketConnectionLis
                                             settingsFromControl = true
                                             currentScreen = AppScreen.Settings
                                         },
+                                        mode = controlMode,
+                                        onModeChange = { controlMode = it },
                                     )
                                 }
                             }

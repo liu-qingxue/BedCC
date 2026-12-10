@@ -23,6 +23,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -157,30 +162,14 @@ internal val KeyboardRows: List<Pair<List<KeySpec>, Float>> = listOf(
     RowZ to 1f,
 )
 
-// ============ 右侧功能列：4 行 × 3 列 ============
-// 方向键上提一行，腾出的位置给空格
+// ============ 右侧槽位区：4 行 × 2 列 ============
+// 默认值是原来 Enter 周围那 8 个字符键（阶段二改成可配置）
 internal val EmptyKey = KeySpec("", kind = KeyKind.Empty)
 internal val FunctionColumn: List<List<KeySpec>> = listOf(
-    listOf(
-        KeySpec("Ins", send = "Insert", kind = KeyKind.Action),
-        KeySpec("Home", kind = KeyKind.Action),
-        KeySpec("PgUp", send = "Prior", kind = KeyKind.Action),
-    ),
-    listOf(
-        KeySpec("Del", send = "Delete", kind = KeyKind.Action),
-        KeySpec("End", kind = KeyKind.Action),
-        KeySpec("PgDn", send = "Next", kind = KeyKind.Action),
-    ),
-    listOf(
-        KeySpec("PrtSc", send = "Print", kind = KeyKind.Action),
-        KeySpec("↑", send = "Up", kind = KeyKind.Modifier),
-        KeySpec("␣", send = "space", kind = KeyKind.Action),
-    ),
-    listOf(
-        KeySpec("←", send = "Left", kind = KeyKind.Modifier),
-        KeySpec("↓", send = "Down", kind = KeyKind.Modifier),
-        KeySpec("→", send = "Right", kind = KeyKind.Modifier),
-    ),
+    listOf(KeySpec("[", "{", send = "BracketLeft"), KeySpec("]", "}", send = "BracketRight")),
+    listOf(KeySpec("\\", "|", send = "Backslash"), KeySpec(";", ":", send = "Semicolon")),
+    listOf(KeySpec("'", "\"", send = "Apostrophe"), KeySpec(",", "<", send = "Comma")),
+    listOf(KeySpec(".", ">", send = "Dot"), KeySpec("/", "?", send = "Slash")),
 )
 
 internal fun isModifierKey(spec: KeySpec): Boolean = when (spec.label) {
@@ -199,7 +188,7 @@ internal fun isModifierKey(spec: KeySpec): Boolean = when (spec.label) {
  * 背景默认全透明，只靠按下提亮和锁定描边区分状态。
  */
 @Composable
-internal fun RowScope.KeyButton(
+internal fun KeyButton(
     spec: KeySpec,
     active: Boolean,
     altTextSize: Float,
@@ -207,10 +196,15 @@ internal fun RowScope.KeyButton(
     onGesture: (swipedUp: Boolean) -> Unit,
     onHoldStart: () -> Unit,
     onHoldEnd: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** 非空表示 L 形：跨行的最后一行只占右侧这个比例 */
+    lShapeBottomRatio: Float? = null,
 ) {
-    // 占位键：只占宽度、不绘制
+    // 空槽位：不绘制内容，但必须产生一个布局节点。
+    // 自定义 Layout 靠 measurables 与 keys 的索引一一对应，
+    // 这里少一个节点会让后面所有键整体错位，且不会报错。
     if (spec.kind == KeyKind.Empty) {
-        Spacer(Modifier.weight(spec.weight).fillMaxHeight())
+        Spacer(modifier)
         return
     }
 
@@ -250,13 +244,41 @@ internal fun RowScope.KeyButton(
     val borderWidth = if (active) 1.5.dp else 1.dp
 
     Box(
-        modifier = Modifier
-            .weight(spec.weight)
-            .fillMaxHeight()
+        modifier = modifier
             .padding(2.dp)
-            // 不用 clip：子内容要能溢出到键上方画预览气泡
-            .background(color = bg, shape = shape)
-            .border(borderWidth, borderColor, shape)
+            // L 形必须自绘：background/border 只能画矩形
+            .then(
+                if (lShapeBottomRatio == null) {
+                    Modifier.background(bg, shape).border(borderWidth, borderColor, shape)
+                } else {
+                    Modifier.drawBehind {
+                        val r = 7.dp.toPx()
+                        val w = size.width
+                        val h = size.height
+                        val mid = h / 2f
+                        val cut = w * (1f - lShapeBottomRatio)
+                        val path = Path().apply {
+                            moveTo(0f, r)
+                            arcTo(Rect(0f, 0f, 2 * r, 2 * r), 180f, 90f, false)
+                            lineTo(w - r, 0f)
+                            arcTo(Rect(w - 2 * r, 0f, w, 2 * r), 270f, 90f, false)
+                            lineTo(w, h - r)
+                            arcTo(Rect(w - 2 * r, h - 2 * r, w, h), 0f, 90f, false)
+                            lineTo(cut + r, h)
+                            arcTo(Rect(cut, h - 2 * r, cut + 2 * r, h), 90f, 90f, false)
+                            // 内凹角用二次贝塞尔倒圆角。
+                            // 不能用 arcTo：它按椭圆弧计算，起点必须落在弧上，
+                            // 否则 forceMoveTo=true 会断开路径，画出一条斜线。
+                            lineTo(cut, mid + r)
+                            quadraticBezierTo(cut, mid, cut - r, mid)
+                            lineTo(0f, mid)
+                            close()
+                        }
+                        drawPath(path, bg)
+                        drawPath(path, borderColor, style = Stroke(borderWidth.toPx()))
+                    }
+                }
+            )
             .pointerInput(spec) {
                 // 上滑阈值换算成像素，抬手前全程实时判定（退回就取消预览）
                 val swipeThreshold = 24.dp.toPx()
@@ -325,7 +347,12 @@ internal fun RowScope.KeyButton(
             fontWeight = FontWeight.Medium,
             maxLines = 1,
             textAlign = TextAlign.Center,
-            modifier = Modifier.align(Alignment.Center),
+            // L 形下半只有右半，整体居中会显得偏下，放到上半部分的中心
+            modifier = if (lShapeBottomRatio == null) {
+                Modifier.align(Alignment.Center)
+            } else {
+                Modifier.align(Alignment.TopCenter).padding(top = 6.dp)
+            },
         )
 
         // 上滑预览：仅当该键有副字符且已越过阈值时浮出

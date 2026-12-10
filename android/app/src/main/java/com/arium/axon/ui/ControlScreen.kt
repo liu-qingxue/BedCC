@@ -25,6 +25,8 @@ fun ControlScreen(
     client: InputClient,
     onDisconnect: () -> Unit,
     onOpenSettings: () -> Unit,
+    mode: ControlMode,
+    onModeChange: (ControlMode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val serverIp = client.getServerIp()
@@ -72,5 +74,7 @@ fun ControlScreen(
         },
         modifier = modifier,
         onOpenSettings = onOpenSettings,
+        mode = mode,
+        onModeChange = onModeChange,
     )
 }

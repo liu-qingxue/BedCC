@@ -20,7 +20,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.ui.tooling.preview.Preview
 import android.app.Activity
 import android.content.Context
@@ -93,11 +99,11 @@ fun ControlRoot(
     onLanguageChange: (String) -> Unit = {},
     onOpenSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
-    initialMode: ControlMode = ControlMode.Mouse,
+    mode: ControlMode = ControlMode.Mouse,
+    onModeChange: (ControlMode) -> Unit = {},
     initialSensitivity: Float = 1.0f,
     initialSuggestionsEnabled: Boolean = false,
 ) {
-    var mode by remember { mutableStateOf(initialMode) }
     // 设置全是全局的，不属于控制页：每次进入时从磁盘读最新值。
     // 从设置页返回会重建本页，因此改完立即生效。
     val sensitivity = store?.sensitivity ?: initialSensitivity
@@ -107,11 +113,19 @@ fun ControlRoot(
     val suggestionsEnabled = store?.suggestionsEnabled ?: initialSuggestionsEnabled
     val keepKeySize = store?.keepKeySize ?: true
     val exitBehavior = store?.exitBehavior
+    // 布局自检：不自洽就直接失败，而不是画出错位的键盘
+    remember { BedccKeyboard.validateInDebug() }
     var showExitDialog by remember { mutableStateOf(false) }
     var exitRemember by remember { mutableStateOf(false) }
     val kbState = remember { KeyboardState() }
     val backOwner = LocalOnBackPressedDispatcherOwner.current
     val activity = LocalContext.current.findActivity()
+    val view = LocalView.current
+    // 下拉唤出状态栏后，点一下页面就收回去。只在 Press 时调用：
+    // 每次 pointer 事件都 hide 会让 insets 反复变化、无限重组，直接把页面卡死。
+    val insetsController = remember(view) {
+        activity?.window?.let { WindowInsetsControllerCompat(it, view) }
+    }
 
     // 控制页的返回键：直接退后台 / 断开退出 / 弹窗询问
     if (backOwner != null) {
@@ -134,11 +148,22 @@ fun ControlRoot(
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(UiBgTop, UiBgBottom))),
     ) {
+        // 控制页状态栏是隐藏的，这里不能按 insets 留白：
+        // 用户下拉唤出状态栏时 insets 变大，整块 UI 会被瞬间压下去。
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding(),
+                .navigationBarsPadding()
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val e = awaitPointerEvent(PointerEventPass.Initial)
+                            if (e.type == PointerEventType.Press) {
+                                insetsController?.hide(WindowInsetsCompat.Type.statusBars())
+                            }
+                        }
+                    }
+                },
         ) {
             // 顶部按钮条放到底部：拇指持机时下沿好够，而且顶部让给补全区，
             // 误触到系统状态栏的风险也小。
@@ -197,7 +222,9 @@ fun ControlRoot(
                     sink = sink,
                     onOpenSettings = onOpenSettings,
                     onToggleMode = {
-                        mode = if (mode == ControlMode.Mouse) ControlMode.Keyboard else ControlMode.Mouse
+                        onModeChange(
+                            if (mode == ControlMode.Mouse) ControlMode.Keyboard else ControlMode.Mouse
+                        )
                     },
                 )
         }
@@ -238,19 +265,19 @@ internal fun Context.findActivity(): Activity? {
 @Preview(name = "鼠标页 · 横屏", widthDp = 800, heightDp = 360, showBackground = true)
 @Composable
 private fun PreviewMousePage() {
-    ControlRoot(initialMode = ControlMode.Mouse)
+    ControlRoot(mode = ControlMode.Mouse)
 }
 
 @Preview(name = "键盘页 · 横屏", widthDp = 800, heightDp = 360, showBackground = true)
 @Composable
 private fun PreviewKeyboardPage() {
-    ControlRoot(initialMode = ControlMode.Keyboard)
+    ControlRoot(mode = ControlMode.Keyboard)
 }
 
 @Preview(name = "键盘页 · 补全开启", widthDp = 800, heightDp = 360, showBackground = true)
 @Composable
 private fun PreviewKeyboardWithSuggestions() {
-    ControlRoot(initialMode = ControlMode.Keyboard, initialSuggestionsEnabled = true)
+    ControlRoot(mode = ControlMode.Keyboard, initialSuggestionsEnabled = true)
 }
 
 @Preview(name = "设置页 · 横屏", widthDp = 800, heightDp = 360, showBackground = true)

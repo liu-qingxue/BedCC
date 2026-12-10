@@ -66,33 +66,47 @@ fun KeyboardPage(
             keepKeySize -> Spacer(Modifier.height(SuggestionBarHeight + 6.dp).fillMaxWidth())
         }
 
-        // ---- 键盘主体 ----
+        // ---- 键盘主体：左侧网格 + 右侧槽位区 ----
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .padding(
-                    start = 8.dp,
-                    end = 8.dp,
-                    top = if (hasBottomArea) 2.dp else 6.dp,
-                    bottom = 4.dp,
-                ),
+                .padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 4.dp),
         ) {
-            Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                KeyboardRows.forEach { (specs, rowWeight) ->
-                    Row(modifier = Modifier.fillMaxWidth().weight(rowWeight)) {
-                        specs.forEach { spec ->
-                            KeyCell(spec, state, modifierLocks, altTextSize, longPressMs, sink, onOpenSettings)
-                        }
-                    }
-                }
+            KeyGrid(
+                layout = BedccKeyboard,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+            ) { pos, cellModifier ->
+                KeyCell(
+                    spec = pos.spec,
+                    state = state,
+                    modifierLocks = modifierLocks,
+                    altTextSize = altTextSize,
+                    longPressMs = longPressMs,
+                    sink = sink,
+                    onOpenSettings = onOpenSettings,
+                    modifier = cellModifier.fillMaxSize(),
+                    lShapeBottomRatio = pos.lShapeBottomRatio,
+                )
             }
+
             Spacer(Modifier.width(8.dp))
-            Column(modifier = Modifier.width(122.dp).fillMaxHeight()) {
+
+            // 右侧槽位区：4 行 × 2 列（阶段二改成可配置）
+            Column(modifier = Modifier.width(110.dp).fillMaxHeight()) {
                 FunctionColumn.forEach { row ->
                     Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
                         row.forEach { spec ->
-                            KeyCell(spec, state, modifierLocks, altTextSize, longPressMs, sink, onOpenSettings)
+                            KeyCell(
+                                spec = spec,
+                                state = state,
+                                modifierLocks = modifierLocks,
+                                altTextSize = altTextSize,
+                                longPressMs = longPressMs,
+                                sink = sink,
+                                onOpenSettings = onOpenSettings,
+                                modifier = Modifier.weight(spec.weight).fillMaxHeight(),
+                            )
                         }
                     }
                 }

@@ -135,7 +135,7 @@ private fun releaseModifiers(
 
 /** 把状态判定与回调接好，交给 KeyButton 只管画和收手势 */
 @Composable
-internal fun RowScope.KeyCell(
+internal fun KeyCell(
     spec: KeySpec,
     state: KeyboardState,
     modifierLocks: ModifierLockConfig,
@@ -143,9 +143,13 @@ internal fun RowScope.KeyCell(
     longPressMs: Float,
     sink: ControlSink,
     onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+    lShapeBottomRatio: Float? = null,
 ) {
     val modName = modifierProtocolName(spec.label)
     KeyButton(
+        modifier = modifier,
+        lShapeBottomRatio = lShapeBottomRatio,
         spec = spec,
         active = isActive(spec, state),
         altTextSize = altTextSize,
@@ -212,8 +216,11 @@ internal fun ControlTopBar(
     ) {
         // 左半区
         Row(modifier = Modifier.weight(1f).fillMaxHeight()) {
-            leading.forEach {
-                KeyCell(it, state, modifierLocks, altTextSize, longPressMs, sink, onOpenSettings)
+            leading.forEach { spec ->
+                KeyCell(
+                    spec, state, modifierLocks, altTextSize, longPressMs, sink, onOpenSettings,
+                    modifier = Modifier.weight(spec.weight).fillMaxHeight(),
+                )
             }
         }
 
@@ -237,9 +244,15 @@ internal fun ControlTopBar(
 
         // 右半区：设置固定紧跟切换按钮
         Row(modifier = Modifier.weight(1f).fillMaxHeight()) {
-            KeyCell(TopSettings, state, modifierLocks, altTextSize, longPressMs, sink, onOpenSettings)
-            trailing.forEach {
-                KeyCell(it, state, modifierLocks, altTextSize, longPressMs, sink, onOpenSettings)
+            KeyCell(
+                TopSettings, state, modifierLocks, altTextSize, longPressMs, sink, onOpenSettings,
+                modifier = Modifier.weight(TopSettings.weight).fillMaxHeight(),
+            )
+            trailing.forEach { spec ->
+                KeyCell(
+                    spec, state, modifierLocks, altTextSize, longPressMs, sink, onOpenSettings,
+                    modifier = Modifier.weight(spec.weight).fillMaxHeight(),
+                )
             }
         }
     }
